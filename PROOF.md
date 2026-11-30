@@ -9,8 +9,8 @@ Everything here is real and can be checked. Items marked **TO FILL** don't exist
 | DemoUSD (testnet only, no value) | [`0x367a44ffd0983faededce9e3892438644bb4facc`](https://www.okx.com/web3/explorer/xlayer-test/address/0x367a44ffd0983faededce9e3892438644bb4facc) | deployed |
 | Verifier signer address | `0xD1aD181910052F90aFfbD0DBDc7F24F405fE604e` (testnet-only key) | ready |
 | Demo gig #4 (75% partial payout) | [https://safegig-nimilols-projects.vercel.app/gig/4](https://safegig-nimilols-projects.vercel.app/gig/4): 6/8 items, 75 dUSD to worker, 25 dUSD back to client | done, tx links below |
-| Payout circuit ID (token.processor) | **TO FILL** after FabX tape-out | netlist verified 256/256; fallback in use |
-| Processor contract | **TO FILL** after tape-out | — |
+| Payout circuit ID | **5.2.461** on CircuitWill #461, X Layer mainnet — [tape-out tx](https://www.oklink.com/xlayer/tx/0xa171baf493e8e89a2ffa458d7fb09d6f3351b25cf596169b64079efa8e6744fc) | taped out 30 Nov 2026, 236 NAND |
+| Processor contract | [`0x099004aaf7142fb7ad849c4714cf943583bca773`](https://www.oklink.com/xlayer/address/0x099004aaf7142fb7ad849c4714cf943583bca773) | CircuitWill #461 |
 | GitHub repo | github.com/nimilol/safegig (currently **private**: make it public before submitting) | action for owner |
 | Demo video (max 3 min) | **TO FILL** | script in SUBMISSION.md |
 | SafeGigEscrow mainnet (196) | not deployed (optional, demo funds only) | — |
@@ -44,11 +44,13 @@ delivered and waiting for verification. Anyone can click "Run AI verification" o
   - Scripted: create → fund → accept → deliver → Gemini verdict 6/8 = 7500 bps → contract accepted the signature → 75 / 25 dUSD.
   - Through the real UI with an injected test wallet: same flow plus a worker dispute → final re-check (only the disputed item) → settled 75%. Client and worker both see the breakdown.
 
-## Circuit: fallback statement (required by the brief)
-**FALLBACK IN USE.** The payout circuit isn't taped out yet: tape-out happens in the FabX canvas with the owner's wallet.
-SafeGigEscrow computes the identical rule (`popcount(passMask) × 10000 ÷ itemCount`, which is `popcount × 1250` for 8 items) from the
-verifier-signed pass bits, and rejects any verdict whose score doesn't match. The circuit netlist is verified on all 256
-inputs. No circuit ID or processor address is claimed until one is issued.
+## TapeOut payout circuit — taped out
+- **Circuit 5.2.461** (ERC-721 tokenId 5) on processor CircuitWill #461 [`0x099004aaf7142fb7ad849c4714cf943583bca773`](https://www.oklink.com/xlayer/address/0x099004aaf7142fb7ad849c4714cf943583bca773), X Layer mainnet 196.
+- Tape-out tx [`0xa171baf493…`](https://www.oklink.com/xlayer/tx/0xa171baf493e8e89a2ffa458d7fb09d6f3351b25cf596169b64079efa8e6744fc) (block 77279232, success): 236 NAND transistors burned, circuit NFT #5 minted to the designer.
+- Transistor purchase tx [`0xc42d2e74a2…`](https://www.oklink.com/xlayer/tx/0xc42d2e74a2d3a681f770274dd308dd5c74364afd88d47d09a60c0d2150c5b31e) (0.01 BEM → 236 NAND).
+- What it computes: 8 checklist pass bits → payout in basis points (`items passed × 1250`). Verified on all 256 inputs before tape-out.
+- **Honest scope:** SafeGigEscrow computes the identical rule itself (`computeScore`) from the verifier-signed bits; it does not
+  call the circuit onchain (no circuit evaluation ABI is recorded in `docs/tapeout/`). The circuit is the TapeOut artefact of the payout rule.
 
 ## Daily log
 - 30 Nov 2026:
@@ -61,3 +63,4 @@ inputs. No circuit ID or processor address is claimed until one is issued.
   - Deployed to X Layer testnet (first deploy at 0xf646…927c was superseded: the testnet RPC caps getLogs at 100 blocks, so records are now also stored in contract state).
   - Testnet demo gig #4: 75/25 payout.
   - Live on Vercel.
+  - Payout circuit taped out on TapeOut (X Layer mainnet): circuit 5.2.461.

@@ -31,9 +31,9 @@ proportion. Nothing done = money back. The goal is fair to both sides.
 
 ## TapeOut facts (fill from docs/tapeout/)
 - Escrow contract: see deployments/1952.json + docs/tapeout/ADDRESSES.md (our own contract)
-- Payout circuit: netlist verified 256/256 (circuit/); CIRCUIT ID TO CONFIRM after FabX tape-out
-- Processor: [ADDRESS — TO CONFIRM after tape-out]
-- Fallback in use: escrow computes the same payout rule from verifier-signed pass bits
+- Payout circuit: **5.2.461** taped out on X Layer mainnet (tx 0xa171baf493e8e89a2ffa458d7fb09d6f3351b25cf596169b64079efa8e6744fc)
+- Processor: CircuitWill #461 0x099004aaf7142fb7ad849c4714cf943583bca773
+- Escrow computes the same payout rule itself; it does not call the circuit (no evaluation ABI in docs/tapeout/)
 - DeWEB container: [NAME / ID — optional, Day 6-7 only]
 - Docs: docs/tapeout/INTEGRATION.md, docs/tapeout/ADDRESSES.md
 

@@ -30,7 +30,7 @@ so small gigs stall on "send first, I go pay you after". Most escrows are all-or
 | Part | Where |
 |---|---|
 | Escrow, state machine, dispute window, timeouts | Onchain: our own SafeGigEscrow on X Layer |
-| Payout split from checklist bits | Onchain in SafeGigEscrow, and the same rule as a TapeOut NAND/LATCH circuit (208 NAND + 14 LATCH, verified on all 256 inputs). **Tape-out: TO FILL / fallback in use** |
+| Payout split from checklist bits | Onchain in SafeGigEscrow, and the same rule as a TapeOut NAND/LATCH circuit (236 NAND, verified on all 256 inputs). Taped out as **circuit 5.2.461** (CircuitWill #461, X Layer mainnet). The escrow computes the same rule itself; it doesn't call the circuit |
 | Verdict authenticity (signer + gig + delivery + score + report hash) | Onchain EIP-712 check |
 | Gig records: checklist, delivery, verdict report with evidence, payouts | Onchain events on X Layer |
 | AI judgement | Off-circuit (not deterministic). It only produces a signed score |
@@ -45,7 +45,7 @@ Honesty notes:
 - Public URL: https://safegig-nimilols-projects.vercel.app
 - SafeGigEscrow (X Layer testnet 1952): 0x0e50e26e15cef93279bb4db2eabb5f58a8882cb2 — https://www.okx.com/web3/explorer/xlayer-test/address/0x0e50e26e15cef93279bb4db2eabb5f58a8882cb2
 - Demo gig #4 (75%): https://safegig-nimilols-projects.vercel.app/gig/4 — all transactions listed in PROOF.md / DEPLOYMENTS.md
-- Payout circuit ID / processor: **TO FILL** (or: "fallback — netlist verified 256/256, see repo circuit/")
+- Payout circuit: **5.2.461** on processor 0x099004aaf7142fb7ad849c4714cf943583bca773 (X Layer mainnet) — tape-out tx https://www.oklink.com/xlayer/tx/0xa171baf493e8e89a2ffa458d7fb09d6f3351b25cf596169b64079efa8e6744fc
 - GitHub: github.com/nimilol/safegig (make it public)
 - Demo video: **TO FILL**
 
@@ -70,6 +70,6 @@ pays by the rule: full, partial, or refund."
 **2:30–3:00 · TapeOut proof on screen.** Show PROOF.md and the explorer:
 - the SafeGigEscrow address
 - the verdict transaction with the signed report onchain ("matches the report onchain ✓")
-- the payout circuit: `circuit/verification-table.csv`, 256/256, plus the circuit ID if it's been taped out
+- the payout circuit: `circuit/verification-table.csv`, 256/256, plus circuit 5.2.461 on OKLink
 
 Close: "The money was there before the work started. The AI checked what was agreed. Both sides went home with what was fair."

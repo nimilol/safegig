@@ -160,7 +160,7 @@ export default function GigPage() {
                 <dt className="text-muted">Payout rule</dt>
                 <dd>
                   popcount(pass bits) × 10000 ÷ items — enforced by the contract.{" "}
-                  {PAYOUT_CIRCUIT.circuitId ? `Same rule as TapeOut circuit ${PAYOUT_CIRCUIT.circuitId}.` : "TapeOut circuit tape-out pending (netlist verified on all 256 inputs)."}
+                  {PAYOUT_CIRCUIT.circuitId ? (<>Same rule as TapeOut circuit{" "}<a className="font-mono text-bottle underline" href={PAYOUT_CIRCUIT.link ?? undefined} target="_blank" rel="noreferrer">{PAYOUT_CIRCUIT.circuitId} ↗</a>{" "}(X Layer mainnet).</>) : "TapeOut circuit tape-out pending (netlist verified on all 256 inputs)."}
                 </dd>
               </dl>
             </section>

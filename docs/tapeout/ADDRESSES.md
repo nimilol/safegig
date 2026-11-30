@@ -11,8 +11,9 @@
 - Verifier signer: 0xD1aD181910052F90aFfbD0DBDc7F24F405fE604e
 - Superseded first deploy (do not use): escrow 0xf646ca033f75fce454af824d093292823cdd927c
 - SafeGigEscrow (mainnet 196): not deployed (needs a confirmed stablecoin address first)
-- Payout circuit: [CIRCUIT ID token.processor — TO CONFIRM]
-- Processor contract: [ADDRESS — TO CONFIRM]
+- Payout circuit: **5.2.461** (ERC-721 tokenId 5, X Layer mainnet 196) — tape-out tx https://www.oklink.com/xlayer/tx/0xa171baf493e8e89a2ffa458d7fb09d6f3351b25cf596169b64079efa8e6744fc
+- Processor contract: CircuitWill #461 `0x099004aaf7142fb7ad849c4714cf943583bca773` — https://www.oklink.com/xlayer/address/0x099004aaf7142fb7ad849c4714cf943583bca773
+- CircuitWill transistor (ERC-1155) contract: `0x50d561bf40a06332b6a65d3f9a3e7e826ecaccee`
 
 ## TapeOut protocol on X Layer (from the official tapeout.net app config, read 30 Nov 2026 — confirm in Telegram)
 - Network: X Layer **mainnet 196** only (no testnet listed). Explorer used by the app: https://www.oklink.com/xlayer

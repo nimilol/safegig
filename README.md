@@ -36,20 +36,19 @@ A creator does the work, and then the payer refuses to pay. Or a payer locks mon
 | Part | Where it runs | Why |
 |---|---|---|
 | Escrow: holding funds, state machine, dispute window, timeouts | **Onchain**, `SafeGigEscrow` on X Layer | Money logic must be trustless |
-| Payout split `popcount(pass bits) × 10000 ÷ items` | **Onchain** in `SafeGigEscrow.computeScore`. The same rule is a **TapeOut NAND/LATCH circuit**, verified on all 256 inputs (`circuit/`). **Tape-out is pending** (see below) | Deterministic and re-checkable by anyone |
+| Payout split `popcount(pass bits) × 10000 ÷ items` | **Onchain** in `SafeGigEscrow.computeScore`. The same rule is **TapeOut circuit 5.2.461** (236 NAND, X Layer mainnet), verified on all 256 inputs (`circuit/`) | Deterministic and re-checkable by anyone |
 | Verdict authenticity (signer, gig, delivery, score, report hash) | **Onchain** EIP-712 signature check | A verdict can't be forged or replayed to another gig, delivery or chain |
 | Gig records: checklist text, delivery link and hash, verdict report with per-item evidence, payouts | **Onchain** storage (`getMetadata`, `getReport`, `getGig`) + events on X Layer | Anyone can audit a gig with no database. Stored in state because the testnet RPC caps log queries at 100 blocks |
 | AI judgement: reading the delivery, deciding pass/fail per item | **Off-circuit** (Gemini, server-side) | AI isn't deterministic, so it can't be a circuit. It only produces a signed score |
 | Frontend, delivery file hosting | **Off-circuit** (Next.js on Vercel; deliveries are links) | Interface only |
 
-### TapeOut payout circuit: status
-- `circuit/popcount8-payout.json`: 208 NAND + 14 LATCH. 8 checklist bits in → payout in basis points out, latched.
-- `npx tsx circuit/build.ts && npx tsx circuit/simulate.ts` gives **256/256 inputs correct** plus a latch hold test.
-  The table is in `circuit/verification-table.csv`.
-- **Not taped out yet.** The circuit ID and processor address aren't issued, so they aren't claimed anywhere.
-  Until then the documented **fallback** applies: the escrow contract computes the identical rule from the verifier-signed bits.
-  The contract test suite checks the contract against the same 256-row truth table. The escrow doesn't call the circuit
-  onchain, because no processor ABI exists in `docs/tapeout/`.
+### TapeOut payout circuit: taped out
+- **Circuit 5.2.461** on processor CircuitWill #461 [`0x099004aaf7142fb7ad849c4714cf943583bca773`](https://www.oklink.com/xlayer/address/0x099004aaf7142fb7ad849c4714cf943583bca773), X Layer mainnet 196.
+  Tape-out tx: [0xa171baf493…](https://www.oklink.com/xlayer/tx/0xa171baf493e8e89a2ffa458d7fb09d6f3351b25cf596169b64079efa8e6744fc) — 236 NAND burned, circuit NFT #5 minted.
+- Design: `circuit/safegig-payout.tapeout.json` (8 checklist bits in → payout bps out, combinational, 208 logic NAND + 28 output buffers).
+  Verified on all 256 inputs (`npx tsx circuit/simulate-canvas.ts`); the original latched netlist is in `circuit/popcount8-payout.json`.
+- The escrow computes the identical rule itself and does **not** call the circuit onchain: no circuit evaluation ABI is recorded in
+  `docs/tapeout/`. The contract test suite checks the contract against the same 256-row truth table.
 
 ### TapeAPI
 The verdict follows the TapeAPI **TAPI-21 pattern**: a signed, request-bound receipt saying who verified, what request and what result.
