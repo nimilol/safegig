@@ -1,0 +1,10 @@
+{
+  "name": "safegig",
+  "private": true,
+  "workspaces": ["contracts", "frontend"],
+  "scripts": {
+    "test": "npm test -w contracts",
+    "dev": "npm run dev -w frontend",
+    "build": "npm run build -w frontend"
+  }
+}

@@ -1,0 +1,78 @@
+# Project: SafeGig — X Layer TapeOut Accelerate
+Deadline: 7 Dec 2026, 23:59 UTC (provisional — confirm on the OKX page before submitting).
+Prize pool: 100,000 USDT. Submit via https://forms.gle/EoDNbxQ65dev1wFd9
+
+## What this is
+SafeGig is an escrow for creators and freelancers paid in crypto.
+A client locks the full payment in a smart contract on X Layer before
+work starts. An AI checks the delivery against a checklist both sides
+agreed upfront. Fully done = full pay. Partly done = partial pay in
+proportion. Nothing done = money back. The goal is fair to both sides.
+
+## Hard rule — never break this
+- The project MUST use TapeOut circuits, contracts, or onchain data
+  on X Layer, with a provable artefact: contract address, circuit ID,
+  or onchain link.
+- NEVER invent a TapeOut function, ABI, address or circuit ID.
+  If it is not in docs/tapeout/, STOP and ask me. No placeholder
+  ABIs in production code.
+- Explain in README.md which features run in-circuit and which run
+  off-circuit. AI verification runs off-circuit (it is not
+  deterministic). The payout split runs onchain / in-circuit
+  (it is deterministic).
+
+## Networks (X Layer, EVM)
+- Mainnet: chain 196, RPC https://rpc.xlayer.tech,
+  explorer https://www.okx.com/web3/explorer/xlayer, gas OKB
+- Testnet: chain 1952, RPC https://testrpc.xlayer.tech/terigon,
+  explorer https://www.okx.com/web3/explorer/xlayer-test, gas OKB
+- Test on testnet first. Demo funds only. Keys only in .env
+  (gitignored). Never commit keys.
+
+## TapeOut facts (fill from docs/tapeout/)
+- Escrow contract: [ADDRESS — TO CONFIRM after deploy]
+- Payout circuit: [CIRCUIT ID, e.g. token.processor — TO CONFIRM]
+- Processor: [ADDRESS — TO CONFIRM]
+- DeWEB container: [NAME / ID — optional, Day 6-7 only]
+- Docs: docs/tapeout/INTEGRATION.md, docs/tapeout/ADDRESSES.md
+
+## What does NOT exist — do not call these
+- TapeAPIEscrow: NOT DEPLOYED. ServiceDirectory: NOT DEPLOYED.
+  (TapeAPI docs, v3.0.0, 6 Nov 2026.) SafeGig builds its own
+  escrow contract. Do not import or call a TapeOut escrow.
+
+## Stack and commands
+- Frontend: Next.js + Tailwind + viem / wagmi
+- Contracts: Hardhat or Foundry, Solidity 0.8.x
+- Build: [command — TO FILL]  Test: [command — TO FILL]
+  Dev: [command — TO FILL]
+- Run tests after every contract or wiring change.
+
+## SafeGig rules
+- Checklist: max 8 items, each one checkable. No checklist, no gig.
+- Money locks first: client deposits the full price before the
+  worker starts. Worker must be able to see the locked balance.
+- AI verdict: per-item pass/fail with one line of evidence each,
+  plus a score in basis points (0-10000). The AI signs its verdict.
+  Only the authorised verifier address can submit a verdict
+  onchain. A verdict cannot be replayed to another gig.
+- Payout: worker gets price * score / 10000, client gets the rest.
+- Dispute: 24 hours after a verdict, either side may dispute by
+  naming a specific checklist item. AI re-checks only those items.
+  That re-check is final.
+- Timeout: if the payer stalls after a verdict, funds auto-release
+  after the dispute window + 48h grace. If the worker never
+  delivers by the deadline + grace, refund the client.
+
+## Working style
+- Plan before coding on any new feature.
+- Small commits. Summarise every onchain call you write:
+  contract, function, inputs, expected proof link.
+- End every session by updating PROOF.md.
+
+## Submission proof — keep PROOF.md current
+- Public URL:
+- Contract address(es):
+- Circuit ID:
+- Explorer links:
+- Demo video: [link, under 3 min]
