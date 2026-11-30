@@ -1,34 +1,39 @@
 import type { OnchainGig } from "@/lib/gigs";
 import { State } from "@/lib/config";
-import { fmtAmount, pct } from "@/lib/format";
+import { fmtAmount } from "@/lib/format";
 
-export function PayoutBreakdown({ gig, hasVerdict }: { gig: OnchainGig; hasVerdict: boolean }) {
-  const settledByScore = gig.state === State.Paid || gig.state === State.PartiallyPaid || (gig.state === State.Refunded && hasVerdict);
-  const refundedNoVerdict = (gig.state === State.Refunded && !hasVerdict) || gig.state === State.Cancelled;
-  const score = refundedNoVerdict ? 0 : gig.scoreBps;
-  const worker = (gig.price * BigInt(score)) / 10000n;
-  const client = gig.price - worker;
-  const show = hasVerdict || refundedNoVerdict;
+/** Complete job = complete pay. A delivery that fails any item pays nothing (the gig reopens). */
+export function PayoutBreakdown({ gig, lastRejected }: { gig: OnchainGig; lastRejected: boolean }) {
+  const s = gig.state;
+  const paid = s === State.Paid;
+  const refunded = s === State.Refunded || s === State.Cancelled;
+  const passed = s === State.Verified || s === State.Disputed;
 
   return (
     <section className="card p-5">
-      <h3 className="eyebrow">Payout {settledByScore || refundedNoVerdict ? "(paid onchain)" : hasVerdict ? "(if released at this score)" : ""}</h3>
-      {!show ? (
-        <p className="mt-2 text-sm text-muted">
-          Decided by the AI verdict: worker gets <span className="font-mono text-ink">price × score ÷ 10000</span>, the client gets the rest back.
-        </p>
-      ) : (
+      <h3 className="eyebrow">Payout</h3>
+      {paid ? (
         <>
-          <div className="mt-3 flex h-3 overflow-hidden rounded-full bg-line/60" aria-hidden>
-            <div className="bg-bottle" style={{ width: `${score / 100}%` }} />
-            <div className="bg-vermillion/70" style={{ width: `${100 - score / 100}%` }} />
-          </div>
-          <dl className="mt-4 space-y-2 text-sm">
-            <div className="flex justify-between"><dt><span className="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-bottle" />Worker · {pct(score)}</dt><dd className="font-mono font-semibold">{fmtAmount(worker)}</dd></div>
-            <div className="flex justify-between"><dt><span className="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-vermillion/70" />Back to client · {pct(10000 - score)}</dt><dd className="font-mono font-semibold">{fmtAmount(client)}</dd></div>
-          </dl>
-          {refundedNoVerdict && <p className="mt-3 text-xs text-muted">{gig.state === State.Cancelled ? "Cancelled before the worker accepted — full refund." : "Refunded by timeout rule — full refund."}</p>}
+          <div className="mt-3 h-3 overflow-hidden rounded-full bg-bottle" aria-hidden />
+          <p className="mt-3 flex justify-between text-sm"><span>Worker · job complete</span><span className="font-mono font-semibold">{fmtAmount(gig.price)}</span></p>
+          <p className="mt-1 text-xs text-muted">Paid onchain. Every checklist item passed.</p>
         </>
+      ) : refunded ? (
+        <>
+          <p className="mt-3 flex justify-between text-sm"><span>Back to client</span><span className="font-mono font-semibold">{fmtAmount(gig.price)}</span></p>
+          <p className="mt-1 text-xs text-muted">{s === State.Cancelled ? "Cancelled before anyone accepted. Full refund." : "No complete delivery by the deadline. Full refund."}</p>
+        </>
+      ) : passed ? (
+        <>
+          <p className="mt-3 flex justify-between text-sm"><span>Worker · all items passed</span><span className="font-mono font-semibold">{fmtAmount(gig.price)}</span></p>
+          <p className="mt-1 text-xs text-muted">Full payment releases when the client approves, or automatically after the dispute window.</p>
+        </>
+      ) : (
+        <p className="mt-2 text-sm text-muted">
+          <span className="font-semibold text-ink">Complete job, complete pay.</span> The worker gets the full {fmtAmount(gig.price)} only when
+          the AI has seen the work and <span className="text-ink">every</span> checklist item passes. No half payments.
+          {lastRejected && <span className="mt-2 block text-vermillion">The last delivery was not complete, so nothing was paid.</span>}
+        </p>
       )}
     </section>
   );

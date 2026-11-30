@@ -9,6 +9,7 @@ import {
 import type { OnchainGig } from "@/lib/gigs";
 import { fmtAmount, fmtTime, relative } from "@/lib/format";
 import { useTx } from "@/lib/hooks";
+import { walledSite } from "@/lib/sites";
 import { TxNotice } from "./TxNotice";
 
 type Props = { gig: OnchainGig; checklist: string[]; role: "client" | "worker" | null; onDone: () => void };
@@ -36,6 +37,9 @@ export function GigActions({ gig, checklist, role, onDone }: Props) {
   const [apiState, setApiState] = useState<{ state: "idle" | "running" | "done" | "error"; msg?: string; tx?: string }>({ state: "idle" });
 
   const reasonKey = `safegig:dispute:${ESCROW_ADDRESS}:${gig.id}`;
+  const walledHint = (() => {
+    try { return walledSite(new URL(deliveryUrl.trim()).hostname); } catch { return null; }
+  })();
   useEffect(() => {
     try { const saved = localStorage.getItem(reasonKey); if (saved) setRecheckReason(saved); } catch { /* storage unavailable */ }
   }, [reasonKey]);
@@ -77,7 +81,7 @@ export function GigActions({ gig, checklist, role, onDone }: Props) {
       const res = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
       const j = await res.json();
       if (!res.ok) throw new Error(j.error || `HTTP ${res.status}`);
-      setApiState({ state: "done", msg: `Verdict signed and recorded onchain — score ${j.scoreBps / 100}%`, tx: j.submittedTx });
+      setApiState({ state: "done", msg: j.scoreBps === 10000 ? "Verdict signed and recorded onchain: job complete, full payment approved" : "Verdict signed and recorded onchain: not complete, nothing paid, job reopened", tx: j.submittedTx });
       onDone();
     } catch (e: any) {
       setApiState({ state: "error", msg: e.message });
@@ -125,7 +129,9 @@ export function GigActions({ gig, checklist, role, onDone }: Props) {
     blocks.push(
       <div key="deliver" className="space-y-2">
         <label className="label" htmlFor="durl">Delivery link (public)</label>
-        <input id="durl" className="input" placeholder="https://… (page, repo, file, image)" value={deliveryUrl} onChange={(e) => setDeliveryUrl(e.target.value)} />
+        <input id="durl" className="input" placeholder="https://… (Google Drive, .mp4, page, repo, image)" value={deliveryUrl} onChange={(e) => setDeliveryUrl(e.target.value)} />
+        <p className="text-xs text-muted">The AI must be able to open and watch the work itself. For videos use <span className="text-ink">Google Drive (sharing: "Anyone with the link")</span> or a direct <span className="text-ink">.mp4</span> link (max ~18 MB). Links to X, Instagram, TikTok, Facebook or YouTube can&apos;t be opened by the AI and will not be paid.</p>
+        {walledHint && <p className="text-xs font-semibold text-vermillion">{walledHint} blocks automated access. The AI won&apos;t be able to watch this, so nothing would be paid. Use Google Drive or a direct .mp4 link instead.</p>}
         <label className="label" htmlFor="dnote">Short note (optional)</label>
         <input id="dnote" className="input" maxLength={200} value={deliveryNote} onChange={(e) => setDeliveryNote(e.target.value)} />
         <button className="btn-primary w-full" disabled={busy || !deliveryUrl || now > Number(gig.deadline)} onClick={deliver}>Submit delivery</button>
@@ -136,7 +142,7 @@ export function GigActions({ gig, checklist, role, onDone }: Props) {
   if (s === State.Delivered) {
     blocks.push(
       <div key="verify" className="space-y-2">
-        <p className="text-sm">Delivery is in. The AI checks each checklist item and signs its verdict; the contract only accepts it if the signature and score are valid.</p>
+        <p className="text-sm">Delivery is in. The AI opens and checks the actual work (it watches videos) against every checklist item. Complete = full pay. Anything missing or unviewable = nothing paid, and the job reopens.</p>
         <button className="btn-primary w-full" disabled={apiState.state === "running"} onClick={() => callApi("/api/verify", { gigId: gig.id.toString() }, "AI is checking the delivery…")}>
           {apiState.state === "running" ? "Checking…" : "Run AI verification"}
         </button>

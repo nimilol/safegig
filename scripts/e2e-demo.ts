@@ -1,7 +1,9 @@
-// Full SafeGig demo gig, start to finish, with the testnet-only demo wallets:
-// create -> fund -> accept -> deliver -> AI verify (signed) -> submitVerdict -> approveRelease -> payout.
+// Full SafeGig demo gig with the testnet-only demo wallets. COMPLETE JOB, COMPLETE PAY:
+// create -> fund -> accept -> deliver -> AI verify. An incomplete (or unviewable) delivery is rejected with nothing
+// paid and the gig reopens; the worker redoes it with the next delivery in the scenario until one is complete,
+// then approveRelease pays 100%.
 // Usage (from repo root):
-//   CHAIN=1952 DELIVERY_URL=https://<site>/demo/mama-tee-landing.html npx tsx scripts/e2e-demo.ts
+//   CHAIN=1952 SITE=https://<site> SCENARIO=demo/scenarios/landing.json npx tsx scripts/e2e-demo.ts
 //   CHAIN=31337 ... for a local Hardhat node.
 import fs from "node:fs";
 import path from "node:path";
@@ -23,8 +25,11 @@ if (!chain) throw new Error("e2e demo runs on 1952 (testnet) or 31337 (local) on
 const dep = JSON.parse(fs.readFileSync(path.resolve(__dirname, `../deployments/${chainId}.json`), "utf8"));
 const escrow = dep.escrow as Address;
 const token = dep.token as Address;
-const deliveryUrl = process.env.DELIVERY_URL;
-if (!deliveryUrl) throw new Error("Set DELIVERY_URL to the public demo delivery page");
+const SITE = (process.env.SITE || "").replace(/\/$/, "");
+const scenarioPath = path.resolve(__dirname, "..", process.env.SCENARIO || "demo/scenarios/landing.json");
+const scenario = JSON.parse(fs.readFileSync(scenarioPath, "utf8")) as { title: string; description: string; price: string; checklist: string[]; deliveries: string[] };
+const deliveries = scenario.deliveries.map((d) => (d.startsWith("/") ? `${SITE}${d}` : d));
+if (deliveries.some((d) => !/^https?:/.test(d))) throw new Error("Set SITE to the public site that serves /demo/* files");
 
 const explorer = chain.blockExplorers?.default.url;
 const link = (h: string) => (explorer ? `${explorer}/tx/${h}` : h);
@@ -59,32 +64,19 @@ const fmt = (v: bigint) => formatUnits(v, 6);
 
 async function main() {
   console.log(`SafeGig e2e demo on chain ${chainId}\nescrow ${escrow}\ntoken  ${token}\nclient ${clientAcc.address}\nworker ${workerAcc.address}\n`);
-  const price = parseUnits("100", 6);
+  const price = parseUnits(scenario.price, 6);
 
   if ((await bal(clientAcc.address)) < price) {
     await send("mint demo dUSD", clientW.writeContract({ address: token, abi: tokenAbi, functionName: "mint", args: [clientAcc.address, parseUnits("500", 6)], chain }));
   }
   const c0 = await bal(clientAcc.address), w0 = await bal(workerAcc.address);
 
-  const metadata = JSON.stringify({
-    title: "Landing page for Mama Tee's Bakery",
-    description: "One-page website for a small bakery in Lagos. Deliver as a public link.",
-    checklist: [
-      "Page has a main headline with the bakery name \"Mama Tee's Bakery\"",
-      "Page has three sections: About, Menu and Contact",
-      "Menu lists at least 5 items, each with a price in naira (₦)",
-      "Contact section includes a phone number",
-      "Includes a WhatsApp order link (wa.me)",
-      "Has a footer with a 2026 copyright line",
-      "Includes a link to the bakery's Instagram page",
-      "Includes a table of opening hours for each day of the week",
-    ],
-  });
+  const metadata = JSON.stringify({ title: scenario.title, description: scenario.description, checklist: scenario.checklist });
   const checklistHash = keccak256(toHex(metadata));
   const deadline = BigInt(Math.floor(Date.now() / 1000) + 3 * 24 * 3600);
 
   await send("approve", clientW.writeContract({ address: token, abi: tokenAbi, functionName: "approve", args: [escrow, price], chain }));
-  const createR = await send("createGig", clientW.writeContract({ address: escrow, abi: escrowAbi, functionName: "createGig", args: [checklistHash, 8, price, deadline, workerAcc.address, metadata], chain }));
+  const createR = await send("createGig", clientW.writeContract({ address: escrow, abi: escrowAbi, functionName: "createGig", args: [checklistHash, scenario.checklist.length, price, deadline, workerAcc.address, metadata], chain }));
   // take the id from the receipt's GigCreated log (load-balanced RPCs can lag on a fresh read)
   const created = parseEventLogs({ abi: escrowAbi, logs: createR.logs, eventName: "GigCreated" })[0] as any;
   const gigId = created.args.gigId as bigint;
@@ -93,21 +85,30 @@ async function main() {
   await waitState(gigId, 2);
   console.log(`  locked in escrow: ${fmt(await bal(escrow))} dUSD (contract balance)`);
   await send("acceptGig", workerW.writeContract({ address: escrow, abi: escrowAbi, functionName: "acceptGig", args: [gigId], chain }));
-  const note = "Landing page is live at the link. Single HTML file.";
-  const deliveryHash = keccak256(toHex(`${deliveryUrl}\n${note}`));
-  await waitState(gigId, 3);
-  await send("submitDelivery", workerW.writeContract({ address: escrow, abi: escrowAbi, functionName: "submitDelivery", args: [gigId, deliveryHash, deliveryUrl], chain }));
-
-  await waitState(gigId, 4);
-  console.log("\n… AI verifier checking the delivery against the checklist");
-  const v = await verifyGig({ chain, escrow, verifierKey: process.env.VERIFIER_KEY as Hex }, gigId, { submit: true });
-  console.log(JSON.stringify(v.verdict, null, 2));
-  console.log(`model ${v.receipt.request.model}`);
-  console.log(`signer ${v.receipt.signer}  signature ${v.signature.slice(0, 20)}…`);
-  if (v.submittedTx) {
-    proof.push({ step: "submitVerdict", tx: v.submittedTx, url: link(v.submittedTx) });
-    console.log(`✔ ${"submitVerdict".padEnd(16)} ${link(v.submittedTx)}`);
+  let v: Awaited<ReturnType<typeof verifyGig>> | null = null;
+  const attempts: { delivery: string; complete: boolean; summary: string; tx?: string }[] = [];
+  for (const [n, deliveryUrl] of deliveries.entries()) {
+    await waitState(gigId, 3);
+    const deliveryHash = keccak256(toHex(`${deliveryUrl}\nattempt ${n + 1}`));
+    await send(`submitDelivery #${n + 1}`, workerW.writeContract({ address: escrow, abi: escrowAbi, functionName: "submitDelivery", args: [gigId, deliveryHash, deliveryUrl], chain }));
+    await waitState(gigId, 4);
+    console.log(`\n… AI verifier checking delivery #${n + 1}: ${deliveryUrl}`);
+    v = await verifyGig({ chain, escrow, verifierKey: process.env.VERIFIER_KEY as Hex }, gigId, { submit: true });
+    for (const it of v.verdict.items) console.log(`   ${it.pass ? "✓" : "✗"} ${it.item}. ${it.evidence}`);
+    console.log(`   ${v.verdict.summary}  (model ${v.receipt.request.model})`);
+    if (v.submittedTx) {
+      proof.push({ step: `submitVerdict #${n + 1}${v.scoreBps === 10000 ? " (complete)" : " (rejected)"}`, tx: v.submittedTx, url: link(v.submittedTx) });
+      console.log(`✔ ${"submitVerdict".padEnd(16)} ${link(v.submittedTx)}`);
+    }
+    attempts.push({ delivery: deliveryUrl, complete: v.scoreBps === 10000, summary: v.verdict.summary, tx: v.submittedTx });
+    if (v.scoreBps === 10000) break;
+    console.log(`   → not complete: nothing paid, escrow still holds ${fmt(await bal(escrow))} dUSD; worker redoes the job`);
+    if (n + 1 < deliveries.length) {
+      // named-worker gig returns to Accepted; reconfirm the state before redelivering
+      await waitState(gigId, 3);
+    }
   }
+  if (!v || v.scoreBps !== 10000) throw new Error("No complete delivery in this scenario; nothing was paid (as intended).");
 
   await waitState(gigId, 5);
   await send("approveRelease", clientW.writeContract({ address: escrow, abi: escrowAbi, functionName: "approveRelease", args: [gigId], chain }));
@@ -115,13 +116,13 @@ async function main() {
   const c1 = await bal(clientAcc.address), w1 = await bal(workerAcc.address);
   const workerGot = w1 - w0;
   const clientBack = price - (c0 - c1);
-  const expectedWorker = (price * BigInt(v.scoreBps)) / 10000n;
+  const expectedWorker = price; // complete job = complete pay
   console.log(`\nscore ${v.scoreBps / 100}%  worker +${fmt(workerGot)} dUSD  client refunded ${fmt(clientBack)} dUSD  escrow left ${fmt(await bal(escrow))}`);
-  if (workerGot !== expectedWorker || clientBack !== price - expectedWorker) throw new Error("PAYOUT MISMATCH");
-  console.log("✔ payout matches price * scoreBps / 10000");
+  if (workerGot !== expectedWorker || clientBack !== 0n) throw new Error("PAYOUT MISMATCH");
+  console.log("✔ complete job, complete pay: worker received 100%");
 
-  const out = { chainId, gigId: gigId.toString(), escrow, token, scoreBps: v.scoreBps, workerGot: fmt(workerGot), clientRefund: fmt(clientBack), verdict: v.verdict, signer: v.receipt.signer, proof, at: new Date().toISOString() };
-  fs.writeFileSync(path.resolve(__dirname, `../deployments/e2e-${chainId}.json`), JSON.stringify(out, null, 2));
+  const out = { chainId, scenario: path.basename(scenarioPath), gigId: gigId.toString(), escrow, token, scoreBps: v.scoreBps, attempts, workerGot: fmt(workerGot), clientRefund: fmt(clientBack), verdict: v.verdict, signer: v.receipt.signer, proof, at: new Date().toISOString() };
+  fs.writeFileSync(path.resolve(__dirname, `../deployments/e2e-${chainId}-${path.basename(scenarioPath, ".json")}.json`), JSON.stringify(out, null, 2));
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

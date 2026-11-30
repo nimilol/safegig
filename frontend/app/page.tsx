@@ -23,7 +23,7 @@ export default function Home() {
           <p className="mt-4 max-w-xl text-base text-muted">
             Agree a checklist. The client locks the full payment in the SafeGig contract. On delivery an AI checks
             each item and signs its verdict, then the contract pays by the rule:{" "}
-            <span className="font-semibold text-ink">fully done = full pay, partly done = partial pay, nothing done = money back.</span>
+            <span className="font-semibold text-ink">complete job = full pay. Not complete = nothing paid, and the job reopens. Never delivered = money back.</span>
           </p>
         </div>
         <div className="card p-5 text-sm">
@@ -32,7 +32,7 @@ export default function Home() {
             The AI checks <span className="text-bottle">what was agreed</span> — not what the payer feels like after the work is done.
           </p>
           <p className="mt-3 text-muted">
-            Worker gets <span className="font-mono text-ink">price × score ÷ 10000</span>, client gets the rest.
+            No half payments: the AI must see the work itself (it watches videos) and every item must pass.
             Either side may dispute one named item within 24h.
           </p>
         </div>

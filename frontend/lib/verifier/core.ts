@@ -110,10 +110,45 @@ function finalize(
   return { verdict, report, passMask, scoreBps, itemResultsHash: keccak256(toHex(report)) };
 }
 
+/** Complete job = full pay. Anything less: nothing is paid and the worker is told exactly what to fix. */
 function defaultSummary(items: VerdictItem[], checklist: string[]) {
   const passed = items.filter((i) => i.pass).length;
   const missing = items.filter((i) => !i.pass).map((i) => checklist[i.item - 1]);
-  return `${passed} of ${items.length} items done.` + (missing.length ? ` Missing: ${missing.join("; ")}.` : "");
+  if (!missing.length) return `All ${items.length} items done. Job complete: full payment.`;
+  return (
+    `Not complete: ${passed} of ${items.length} items done. Fix: ${missing.join("; ")}. ` +
+    `Nothing has been paid and the job is open again. Redo it and resubmit.`
+  );
+}
+
+const WORD_NUM: Record<string, number> = { one: 1, a: 1, an: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, fifteen: 15, twenty: 20, thirty: 30, forty: 40, "forty-five": 45, fifty: 50, sixty: 60, ninety: 90 };
+
+/**
+ * Deterministic video-length check for checklist items like "30-second video", "less than one minute",
+ * "at least 15 seconds". Length is measured from the file itself, so the model cannot get it wrong.
+ * Exact targets accept -10% / +15% (30 s -> 27–34.5 s). Upper/lower limits allow 1 s of grace.
+ */
+export function durationCheck(item: string, durationSec: number): { pass: boolean; evidence: string } | null {
+  const t = item.toLowerCase();
+  const m = t.match(/(\d+(?:\.\d+)?|one|an?|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty|forty-five|forty|fifty|sixty|ninety)[\s-]*(seconds?|secs?|s\b|minutes?|mins?)/);
+  const half = /half\s+a\s+minute/.test(t);
+  if (!m && !half) return null;
+  let target = half ? 30 : (Number(m![1]) || WORD_NUM[m![1]] || 0) * (/^m/.test(m![2]) ? 60 : 1);
+  if (!target) return null;
+  const d = Math.round(durationSec * 10) / 10;
+  const upper = /(less than|under|shorter than|at most|max(imum)?|no (more|longer) than|not (more|longer) than|up to|within)/.test(t);
+  const lower = /(at least|more than|longer than|min(imum)?\b|over)/.test(t);
+  if (upper && !lower) {
+    const pass = d <= target + 1;
+    return { pass, evidence: `Video is ${d} s long (limit: ${target} s or less)${pass ? "" : ". Too long"}.` };
+  }
+  if (lower && !upper) {
+    const pass = d >= target - 1;
+    return { pass, evidence: `Video is ${d} s long (minimum: ${target} s)${pass ? "" : ". Too short"}.` };
+  }
+  const lo = Math.round(target * 0.9 * 10) / 10, hi = Math.round(target * 1.15 * 10) / 10;
+  const pass = d >= lo && d <= hi;
+  return { pass, evidence: `Video is ${d} s long (accepted range for ${target} s: ${lo}–${hi} s)${pass ? "" : ". Outside the agreed length"}.` };
 }
 
 async function sign(env: VerifierEnv, gig: OnchainGig, f: ReturnType<typeof finalize>, isFinal: boolean) {
@@ -142,7 +177,8 @@ export async function verifyGig(env: VerifierEnv, gigId: bigint, opts: { submit?
 
   const delivery = await fetchDelivery(gig.deliveryURI);
   const { items, summary, model } = await runModel(checklist, meta.title, delivery);
-  const f = finalize(gig, items, summary || defaultSummary(items, checklist), {});
+  const allPass = items.every((i) => i.pass);
+  const f = finalize(gig, items, !delivery.readable ? summary : defaultSummary(items, checklist) + (allPass && summary ? ` ${summary}` : ""), {});
   const s = await sign(env, gig, f, false);
   const out = buildSigned(gig, f, s, false, model, delivery);
   if (opts.submit) out.submittedTx = await submit(env, gig.id, out);
@@ -199,10 +235,10 @@ async function runModel(
 ) {
   const want = recheck ? recheck.onlyItems : checklist.map((_, i) => i + 1);
   if (!delivery.readable) {
-    // Spec: delivery cannot be opened -> every item "cannot verify" and scored as fail.
+    // The AI could not open/watch the work: nothing passes, nothing is paid, the job reopens.
     return {
       items: want.map((n) => ({ item: n, pass: false, evidence: `Cannot verify: ${delivery.note}` })),
-      summary: `Delivery could not be opened (${delivery.note}). All items scored as fail.`,
+      summary: `The AI could not open the delivery: ${delivery.note} Nothing has been paid and the job is open again.`,
       model: "none (delivery unreadable)",
     };
   }
@@ -213,6 +249,12 @@ async function runModel(
     const evidence = String(r.evidence || "").slice(0, 280) || "No evidence given.";
     // "cannot verify" always counts as fail
     const pass = r.pass === true && !/^cannot verify/i.test(evidence);
+    // Video length is measured from the file, not judged by the model.
+    const dur = delivery.video?.durationSec;
+    if (dur != null) {
+      const d = durationCheck(checklist[n - 1] ?? "", dur);
+      if (d) return { item: n, pass: d.pass, evidence: d.evidence };
+    }
     return { item: n, pass, evidence };
   });
   return { items, summary: res.summary, model: res.model };

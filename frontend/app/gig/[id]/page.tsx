@@ -33,7 +33,7 @@ export default function GigPage() {
     </div>
   );
 
-  const { gig, meta, verdict, escrowBalance } = data;
+  const { gig, meta, verdict, escrowBalance, rejections } = data;
   const report = verdict?.report ?? null;
   const reportMatches = verdict?.raw ? keccak256(toHex(verdict.raw)) === gig.itemResultsHash : false;
   const me = address?.toLowerCase();
@@ -41,6 +41,8 @@ export default function GigPage() {
   const locked = gig.state >= State.Funded && gig.state <= State.Disputed;
   const checklist = meta?.checklist ?? [];
   const resultFor = (i: number) => report?.items.find((x) => x.item === i + 1);
+  // A rejected delivery leaves its report onchain while the gig is open again.
+  const lastRejected = !!report && (gig.state === State.Funded || gig.state === State.Accepted);
 
   return (
     <div className="space-y-6">
@@ -85,13 +87,29 @@ export default function GigPage() {
         </div>
       </section>
 
+      {lastRejected && report && (
+        <section className="card border-vermillion/50 bg-vermillion-soft/40 p-5" role="alert">
+          <p className="font-display text-lg font-semibold text-vermillion">Last delivery not complete. Nothing was paid.</p>
+          <p className="mt-1 text-sm">{report.summary}</p>
+          <ul className="mt-3 space-y-1 text-sm">
+            {report.items.filter((it) => !it.pass).map((it) => (
+              <li key={it.item}><span className="font-semibold">Item {it.item}: {checklist[it.item - 1]}</span> — <span className="text-muted">{it.evidence}</span></li>
+            ))}
+          </ul>
+          <p className="mt-3 text-xs text-muted">
+            {gig.worker === zeroAddress ? "The job is open again: anyone (including the last worker) can take it and deliver a complete job." : "The worker can redo it and resubmit before the deadline."}
+            {rejections > 1 ? ` Rejected deliveries so far: ${rejections}.` : ""}
+          </p>
+        </section>
+      )}
+
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
         <div className="space-y-6">
           {/* Checklist + per-item verdict */}
           <section className="card p-5">
             <div className="flex items-baseline justify-between">
-              <h2 className="font-display text-xl font-semibold">Agreed checklist</h2>
-              {report && <span className="font-mono text-sm">{report.items.filter((i) => i.pass).length}/{gig.itemCount} done · {pct(gig.scoreBps)}</span>}
+              <h2 className="font-display text-xl font-semibold">Agreed checklist{lastRejected && <span className="ml-2 align-middle text-xs font-normal text-muted">results from the last delivery</span>}</h2>
+              {report && <span className="font-mono text-sm">{report.items.filter((i) => i.pass).length}/{gig.itemCount} done</span>}
             </div>
             <ol className="mt-4 divide-y divide-line">
               {checklist.map((item, i) => {
@@ -140,8 +158,8 @@ export default function GigPage() {
           {verdict && report && (
             <section className="card p-5">
               <div className="flex items-baseline justify-between gap-3">
-                <h2 className="font-display text-xl font-semibold">AI verdict {verdict.isFinal && <span className="ml-1 rounded bg-vermillion-soft px-2 py-0.5 text-xs font-semibold text-vermillion">final re-check</span>}</h2>
-                <span className="font-display text-2xl font-semibold text-bottle">{pct(report.scoreBps)}</span>
+                <h2 className="font-display text-xl font-semibold">{lastRejected ? "AI verdict (last delivery, rejected)" : "AI verdict"} {verdict.isFinal && <span className="ml-1 rounded bg-vermillion-soft px-2 py-0.5 text-xs font-semibold text-vermillion">final re-check</span>}</h2>
+                <span className={`font-display text-2xl font-semibold ${report.scoreBps === 10000 ? "text-bottle" : "text-vermillion"}`}>{report.scoreBps === 10000 ? "Complete" : "Not complete"}</span>
               </div>
               <p className="mt-2 text-sm">{report.summary}</p>
               {report.disputeReasons?.length ? (
@@ -159,7 +177,7 @@ export default function GigPage() {
                 <dd>{verdictTx ? <a className="font-mono text-bottle underline" href={explorerTx(verdictTx)} target="_blank" rel="noreferrer">{short(verdictTx)} ↗</a> : <span className="text-muted">stored in contract (getReport) · tx lookup unavailable</span>}</dd>
                 <dt className="text-muted">Payout rule</dt>
                 <dd>
-                  popcount(pass bits) × 10000 ÷ items — enforced by the contract.{" "}
+                  full pay only when completion = 100% (popcount(pass bits) × 10000 ÷ items) — enforced by the contract.{" "}
                   {PAYOUT_CIRCUIT.circuitId ? (<>Same rule as TapeOut circuit{" "}<a className="font-mono text-bottle underline" href={PAYOUT_CIRCUIT.link ?? undefined} target="_blank" rel="noreferrer">{PAYOUT_CIRCUIT.circuitId} ↗</a>{" "}(X Layer mainnet).</>) : "TapeOut circuit tape-out pending (netlist verified on all 256 inputs)."}
                 </dd>
               </dl>
@@ -168,7 +186,7 @@ export default function GigPage() {
         </div>
 
         <div className="space-y-6">
-          <PayoutBreakdown gig={gig} hasVerdict={!!report} />
+          <PayoutBreakdown gig={gig} lastRejected={lastRejected} />
           <GigActions gig={gig} checklist={checklist} role={role} onDone={() => refetch()} />
           <Timeline gig={gig} />
           <section className="card p-5 text-sm">

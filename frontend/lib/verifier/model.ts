@@ -13,6 +13,9 @@ Rules — follow all of them:
 3. Evidence must quote or point to something specific in the delivery (a file name, a line, a timestamp, a section heading, a visible element). Never guess.
 4. If the delivery content needed for an item cannot be opened, read or seen, mark it pass=false and start the evidence with "Cannot verify:" followed by the reason.
 5. Never decide on taste, style, quality or "I liked it". A plain but complete item passes; a beautiful but missing item fails.
+5a. Evidence must come from the delivered work itself (the video you watched, the file, the page content). A page title, URL,
+    username, caption or description is NOT evidence of what a video or file contains. If an item is about the content of a
+    video/image/file that you did not actually see, mark it "Cannot verify:".
 5b. Read each item literally. If the delivery contains exactly what the item names, it PASSES. Never fail an item for layout,
     structure, formatting, separation or wording that the item itself does not ask for.
 6. One short line of evidence per item (max 200 characters).
@@ -28,7 +31,7 @@ type AskInput = {
 export async function askModel(input: AskInput): Promise<{ items: VerdictItem[]; summary: string; model: string }> {
   // Primary model from env, then free-tier fallbacks if a model is overloaded (503/429).
   const models = Array.from(new Set([
-    process.env.GEMINI_MODEL || "gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-flash-lite-latest",
+    process.env.GEMINI_MODEL || "gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite",
   ]));
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error("GEMINI_API_KEY is not set on the verifier");
@@ -37,6 +40,11 @@ export async function askModel(input: AskInput): Promise<{ items: VerdictItem[];
   const listed = checklist.map((c, i) => `${i + 1}. ${c}`).join("\n");
   let task = `GIG: ${title}\n\nAGREED CHECKLIST:\n${listed}\n\nDELIVERY LINK: ${delivery.url}\nWHAT THE VERIFIER COULD READ: ${delivery.note}\n`;
   if (delivery.text) task += `\nDELIVERY CONTENT:\n<<<\n${delivery.text}\n>>>\n`;
+  if (delivery.video) {
+    task += `\nTHE DELIVERY IS A VIDEO, attached. Watch it fully (visuals, on-screen text, audio) before judging.`;
+    if (delivery.video.durationSec != null) task += ` Its measured length, read from the file itself, is ${delivery.video.durationSec.toFixed(1)} seconds.`;
+    task += `\n`;
+  }
   if (recheck) {
     task +=
       `\nTHIS IS A FINAL RE-CHECK AFTER A DISPUTE. Re-check ONLY items ${recheck.onlyItems.join(", ")}. ` +
@@ -49,6 +57,8 @@ export async function askModel(input: AskInput): Promise<{ items: VerdictItem[];
 
   const userContent: any[] = [{ type: "text", text: task }];
   if (delivery.image) userContent.push({ type: "image_url", image_url: { url: `data:${delivery.image.mime};base64,${delivery.image.base64}` } });
+  // Gemini's OpenAI-compatible endpoint accepts video as a data URL (verified with a test clip).
+  if (delivery.video) userContent.push({ type: "image_url", image_url: { url: `data:${delivery.video.mime};base64,${delivery.video.base64}` } });
 
   let lastErr = "";
   const started = Date.now();

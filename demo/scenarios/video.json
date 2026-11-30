@@ -1,0 +1,12 @@
+{
+  "title": "30-second promo video for SafeGig",
+  "description": "Short promo clip. Deliver a link the AI can watch (Google Drive or direct .mp4).",
+  "price": "100",
+  "checklist": [
+    "30-second video",
+    "Shows the word \"SafeGig\" on screen",
+    "Shows the tagline \"Complete job, complete pay\"",
+    "Dark green background"
+  ],
+  "deliveries": ["https://x.com/safegig/status/1", "/demo/safegig-promo-20s.mp4", "/demo/safegig-promo-31s.mp4"]
+}

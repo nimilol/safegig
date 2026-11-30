@@ -18,7 +18,12 @@ import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
 ///         Payout rule (identical to the SafeGig payout circuit, docs/tapeout/CIRCUIT.md):
 ///             scoreBps = popcount(passMask) * 10000 / itemCount
 ///         The contract recomputes the score from the signed pass bits and rejects any
-///         verdict whose scoreBps does not match, so the split is fully deterministic.
+///         verdict whose scoreBps does not match, so the result is fully deterministic.
+///
+///         COMPLETE JOB, COMPLETE PAY: the worker is paid only when EVERY checklist item passes
+///         (scoreBps == 10000). Any lower verdict — including items the AI could not open or
+///         watch — REJECTS the delivery: no money moves, the AI's report stays onchain as
+///         feedback, and the gig reopens (open gigs go back to anyone; a named worker may redo it).
 contract SafeGigEscrow is ReentrancyGuard, EIP712 {
     using SafeERC20 for IERC20;
 
@@ -79,6 +84,8 @@ contract SafeGigEscrow is ReentrancyGuard, EIP712 {
     mapping(uint256 => string) private _metadata; // agreed terms + checklist JSON
     mapping(uint256 => string) private _report; // latest verifier report JSON
     mapping(uint256 => bytes32[]) private _disputeReasons; // reasonHash per dispute() call
+    mapping(uint256 => bool) private _openGig; // created with worker == address(0)
+    mapping(uint256 => uint256) private _rejections; // incomplete deliveries so far
 
     // ------------------------------------------------------------------ events
     event GigCreated(
@@ -104,6 +111,8 @@ contract SafeGigEscrow is ReentrancyGuard, EIP712 {
     event GigPaid(uint256 indexed gigId, address indexed worker, uint256 workerAmount, uint256 clientAmount, uint16 scoreBps);
     event GigRefunded(uint256 indexed gigId, address indexed client, uint256 amount);
     event GigCancelled(uint256 indexed gigId);
+    /// @notice A delivery did not pass every checklist item. Nothing was paid; the gig is open again.
+    event DeliveryRejected(uint256 indexed gigId, address indexed worker, uint16 scoreBps, uint256 rejections);
 
     // ------------------------------------------------------------------ errors
     error InvalidParams();
@@ -139,6 +148,14 @@ contract SafeGigEscrow is ReentrancyGuard, EIP712 {
 
     function getDisputeReasons(uint256 gigId) external view returns (bytes32[] memory) {
         return _disputeReasons[gigId];
+    }
+
+    function isOpenGig(uint256 gigId) external view returns (bool) {
+        return _openGig[gigId];
+    }
+
+    function getRejections(uint256 gigId) external view returns (uint256) {
+        return _rejections[gigId];
     }
 
     /// @notice The deterministic payout rule. Same truth table as the payout circuit.
@@ -194,6 +211,7 @@ contract SafeGigEscrow is ReentrancyGuard, EIP712 {
         g.checklistHash = checklistHash;
         g.state = State.Created;
         _metadata[gigId] = metadata;
+        if (worker == address(0)) _openGig[gigId] = true;
 
         emit GigCreated(gigId, msg.sender, worker, price, deadline, checklistHash, itemCount);
         emit GigMetadata(gigId, metadata);
@@ -268,9 +286,13 @@ contract SafeGigEscrow is ReentrancyGuard, EIP712 {
         g.passMask = passMask;
         g.itemResultsHash = itemResultsHash;
         g.verdictAt = uint64(block.timestamp);
-        g.state = State.Verified;
         _report[gigId] = report;
         emit VerdictSubmitted(gigId, scoreBps, passMask, itemResultsHash, false, report);
+        if (scoreBps == BPS) {
+            g.state = State.Verified; // complete: dispute window, then full payment
+        } else {
+            _reject(gigId, g); // incomplete: nothing paid, gig reopens
+        }
     }
 
     /// @notice Client or worker disputes ONE named checklist item (call again to add more),
@@ -307,10 +329,14 @@ contract SafeGigEscrow is ReentrancyGuard, EIP712 {
         g.passMask = passMask;
         g.itemResultsHash = itemResultsHash;
         g.verdictAt = uint64(block.timestamp);
-        g.finalized = true;
         _report[gigId] = report;
         emit VerdictSubmitted(gigId, scoreBps, passMask, itemResultsHash, true, report);
-        _settle(gigId, g);
+        if (scoreBps == BPS) {
+            g.finalized = true;
+            _settle(gigId, g); // re-check confirms the job is complete: full payment
+        } else {
+            _reject(gigId, g); // re-check found it incomplete: nothing paid, gig reopens
+        }
     }
 
     /// @notice Client accepts the verdict early (skips the 24h dispute window) and pays out.
@@ -369,6 +395,24 @@ contract SafeGigEscrow is ReentrancyGuard, EIP712 {
         bytes32 digest = verdictDigest(gigId, g.deliveryHash, scoreBps, passMask, itemResultsHash, isFinal);
         (address signer, ECDSA.RecoverError err,) = ECDSA.tryRecover(digest, signature);
         if (err != ECDSA.RecoverError.NoError || signer != verifier) revert BadSignature();
+    }
+
+    /// @dev Incomplete delivery: no transfer. Clear the delivery and reopen the gig.
+    function _reject(uint256 gigId, Gig storage g) internal {
+        address worker = g.worker;
+        uint256 n = ++_rejections[gigId];
+        g.deliveryHash = bytes32(0);
+        g.deliveryURI = "";
+        g.deliveredAt = 0;
+        g.disputeMask = 0;
+        g.disputedAt = 0;
+        if (_openGig[gigId]) {
+            g.worker = address(0); // back to the public: anyone (including this worker) can take it
+            g.state = State.Funded;
+        } else {
+            g.state = State.Accepted; // named worker: redo and resubmit before the deadline
+        }
+        emit DeliveryRejected(gigId, worker, g.scoreBps, n);
     }
 
     /// @dev Checks-effects-interactions: state is final before any transfer.

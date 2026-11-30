@@ -3,15 +3,58 @@
 
 export type Delivery = {
   readable: boolean;
-  kind: "text" | "html" | "json" | "github-repo" | "image" | "pdf" | "binary" | "error";
+  kind: "text" | "html" | "json" | "github-repo" | "image" | "video" | "pdf" | "binary" | "blocked" | "error";
   url: string;
   note: string; // what was read, or why it could not be read
   text?: string; // extracted text (capped)
   image?: { mime: string; base64: string };
+  video?: { mime: string; base64: string; durationSec: number | null }; // durationSec measured from the file itself
   meta: Record<string, string | number>;
 };
 
 const MAX_BYTES = 4_000_000;
+const MAX_VIDEO_BYTES = 18_000_000; // inline limit for the model request
+
+const REUPLOAD_HELP =
+  "Upload the file to Google Drive (set sharing to 'Anyone with the link') or use a direct .mp4 link, then resubmit.";
+
+import { walledSite } from "../sites";
+export { walledSite };
+
+/** Share links -> direct file downloads. */
+function directLink(url: URL): URL {
+  const h = url.hostname.toLowerCase();
+  if (h === "drive.google.com") {
+    const id = url.pathname.match(/\/file\/d\/([\w-]+)/)?.[1] || url.searchParams.get("id");
+    if (id) return new URL(`https://drive.google.com/uc?export=download&id=${id}`);
+  }
+  if (h.endsWith("dropbox.com")) {
+    const u = new URL(url.toString());
+    u.searchParams.delete("dl");
+    u.searchParams.set("raw", "1");
+    return u;
+  }
+  return url;
+}
+
+/** Duration of an MP4/MOV file from its 'mvhd' box (no external tools). */
+export function mp4DurationSec(buf: Buffer): number | null {
+  const i = buf.indexOf("mvhd");
+  if (i < 0 || i + 32 > buf.length) return null;
+  const version = buf[i + 4];
+  try {
+    if (version === 1) {
+      const timescale = buf.readUInt32BE(i + 24);
+      const duration = Number(buf.readBigUInt64BE(i + 28));
+      return timescale ? duration / timescale : null;
+    }
+    const timescale = buf.readUInt32BE(i + 16);
+    const duration = buf.readUInt32BE(i + 20);
+    return timescale ? duration / timescale : null;
+  } catch {
+    return null;
+  }
+}
 const MAX_TEXT = 60_000;
 const TIMEOUT_MS = 15_000;
 
@@ -88,6 +131,15 @@ export async function fetchDelivery(rawUrl: string): Promise<Delivery> {
     // GitHub repo root -> read the tree + README via the API
     const gh = url.hostname === "github.com" ? url.pathname.split("/").filter(Boolean) : [];
     if (gh.length === 2) return await readGithubRepo(gh[0], gh[1].replace(/\.git$/, ""), rawUrl);
+    const walled = walledSite(url.hostname);
+    if (walled) {
+      return {
+        readable: false, kind: "blocked", url: rawUrl,
+        note: `${walled} blocks automated access, so the AI cannot open or watch this delivery. ${REUPLOAD_HELP}`,
+        meta: { site: walled },
+      };
+    }
+    url = directLink(url);
     // GitHub file view -> raw
     if (gh.length > 4 && gh[2] === "blob") {
       url = new URL(`https://raw.githubusercontent.com/${gh[0]}/${gh[1]}/${gh.slice(3).join("/")}`);
@@ -98,10 +150,30 @@ export async function fetchDelivery(rawUrl: string): Promise<Delivery> {
     const len = Number(res.headers.get("content-length") || 0);
     const meta: Record<string, string | number> = { status: res.status, contentType: mime || "unknown", contentLength: len || "unknown", finalUrl: res.url };
     if (!res.ok) return { readable: false, kind: "error", url: rawUrl, note: `link returned HTTP ${res.status}`, meta };
-    if (len > MAX_BYTES) return { readable: false, kind: "binary", url: rawUrl, note: `file too large to inspect (${len} bytes, ${mime})`, meta };
+    const isVideo = mime.startsWith("video/");
+    const cap = isVideo ? MAX_VIDEO_BYTES : MAX_BYTES;
+    if (len > cap) {
+      return { readable: false, kind: isVideo ? "video" : "binary", url: rawUrl,
+        note: isVideo ? `video is too large for the AI to watch (${(len / 1e6).toFixed(1)} MB, max ${MAX_VIDEO_BYTES / 1e6} MB). Export a smaller version and resubmit.` : `file too large to inspect (${len} bytes, ${mime})`, meta };
+    }
 
     const buf = Buffer.from(await res.arrayBuffer());
-    if (buf.length > MAX_BYTES) return { readable: false, kind: "binary", url: rawUrl, note: `file too large to inspect (${buf.length} bytes)`, meta };
+    if (buf.length > cap) return { readable: false, kind: isVideo ? "video" : "binary", url: rawUrl, note: `file too large to inspect (${(buf.length / 1e6).toFixed(1)} MB). Export a smaller version and resubmit.`, meta };
+
+    if (isVideo) {
+      const durationSec = mime === "video/mp4" || mime === "video/quicktime" ? mp4DurationSec(buf) : null;
+      if (durationSec != null) meta.durationSec = Math.round(durationSec * 10) / 10;
+      return {
+        readable: true, kind: "video", url: rawUrl,
+        note: `Watched video file (${mime}, ${(buf.length / 1e6).toFixed(1)} MB${durationSec != null ? `, ${durationSec.toFixed(1)} s long` : ""})`,
+        video: { mime, base64: buf.toString("base64"), durationSec },
+        meta,
+      };
+    }
+    if (url.hostname === "drive.google.com" && (mime === "text/html" || mime === "")) {
+      return { readable: false, kind: "error", url: rawUrl,
+        note: `Google Drive did not return the file. It is probably not shared publicly, or it is too large for a direct download. ${REUPLOAD_HELP}`, meta };
+    }
     meta.bytes = buf.length;
 
     if (mime.startsWith("image/")) {

@@ -5,7 +5,7 @@ import { usePublicClient, useWriteContract } from "wagmi";
 import type { Hex, PublicClient } from "viem";
 import { activeChain, ESCROW_ADDRESS, TOKEN_ADDRESS, isConfigured, explorerTx } from "./config";
 import { findVerdictTx, readAllGigs, readGig, readLatestReport, readMeta } from "./gigs";
-import { tokenAbi } from "./abi";
+import { escrowAbi, tokenAbi } from "./abi";
 import { errMsg } from "./format";
 
 export function useGigs() {
@@ -27,12 +27,13 @@ export function useGig(id: bigint | null) {
     queryFn: async () => {
       const gig = await readGig(client!, id!);
       if (!gig) return null;
-      const [meta, verdict, locked] = await Promise.all([
+      const [meta, verdict, locked, rejections] = await Promise.all([
         readMeta(client!, id!),
         gig.verdictAt > 0n ? readLatestReport(client!, id!, ESCROW_ADDRESS, gig.finalized) : Promise.resolve(null),
         client!.readContract({ address: TOKEN_ADDRESS, abi: tokenAbi, functionName: "balanceOf", args: [ESCROW_ADDRESS] }) as Promise<bigint>,
+        client!.readContract({ address: ESCROW_ADDRESS, abi: escrowAbi, functionName: "getRejections", args: [id!] }) as Promise<bigint>,
       ]);
-      return { gig, meta: meta?.meta ?? null, verdict, escrowBalance: locked };
+      return { gig, meta: meta?.meta ?? null, verdict, escrowBalance: locked, rejections: Number(rejections) };
     },
   });
 }

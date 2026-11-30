@@ -1,0 +1,16 @@
+{
+  "title": "Landing page for Mama Tee's Bakery",
+  "description": "One-page website for a small bakery in Lagos. Deliver as a public link.",
+  "price": "100",
+  "checklist": [
+    "Page has a main headline with the bakery name \"Mama Tee's Bakery\"",
+    "Page has three sections: About, Menu and Contact",
+    "Menu lists at least 5 items, each with a price in naira (₦)",
+    "Contact section includes a phone number",
+    "Includes a WhatsApp order link (wa.me)",
+    "Has a footer with a 2026 copyright line",
+    "Includes a link to the bakery's Instagram page",
+    "Includes a table of opening hours for each day of the week"
+  ],
+  "deliveries": ["/demo/mama-tee-landing.html", "/demo/mama-tee-landing-v2.html"]
+}
