@@ -4,11 +4,13 @@ import { xLayer, xLayerTestnet } from "viem/chains";
 // X Layer networks — values from CLAUDE.md / docs/tapeout/ADDRESSES.md.
 export const xLayerTestnetChain: Chain = {
   ...xLayerTestnet,
+  name: "X Layer Testnet",
   rpcUrls: { default: { http: ["https://testrpc.xlayer.tech/terigon"] } },
   blockExplorers: { default: { name: "OKX Explorer", url: "https://www.okx.com/web3/explorer/xlayer-test" } },
 };
 export const xLayerMainnetChain: Chain = {
   ...xLayer,
+  name: "X Layer",
   rpcUrls: { default: { http: ["https://rpc.xlayer.tech"] } },
   blockExplorers: { default: { name: "OKX Explorer", url: "https://www.okx.com/web3/explorer/xlayer" } },
 };

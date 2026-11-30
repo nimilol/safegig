@@ -6,8 +6,11 @@
 - Gas token: OKB on both
 
 ## SafeGig (fill after deploy, with explorer links)
-- SafeGigEscrow (testnet): [ADDRESS — TO CONFIRM]
-- SafeGigEscrow (mainnet): [ADDRESS — TO CONFIRM]
+- SafeGigEscrow (testnet 1952): 0x0e50e26e15cef93279bb4db2eabb5f58a8882cb2 — https://www.okx.com/web3/explorer/xlayer-test/address/0x0e50e26e15cef93279bb4db2eabb5f58a8882cb2 — our own contract, deployed 30 Nov 2026 (block 47581170). ABI: docs/tapeout/abis/SafeGigEscrow.json
+- DemoUSD (testnet 1952, no value): 0x367a44ffd0983faededce9e3892438644bb4facc — https://www.okx.com/web3/explorer/xlayer-test/address/0x367a44ffd0983faededce9e3892438644bb4facc
+- Verifier signer: 0xD1aD181910052F90aFfbD0DBDc7F24F405fE604e
+- Superseded first deploy (do not use): escrow 0xf646ca033f75fce454af824d093292823cdd927c
+- SafeGigEscrow (mainnet 196): not deployed (needs a confirmed stablecoin address first)
 - Payout circuit: [CIRCUIT ID token.processor — TO CONFIRM]
 - Processor contract: [ADDRESS — TO CONFIRM]
 

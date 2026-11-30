@@ -5,6 +5,8 @@ Built on X Layer for the X Layer TapeOut Accelerate hackathon (Build X Series, O
 
 > **Demo funds only. Contracts are unaudited.** Testnet uses `dUSD`, a mintable demo token with no value.
 
+**Live (X Layer testnet):** https://safegig-nimilols-projects.vercel.app · SafeGigEscrow [`0x0e50e26e15cef93279bb4db2eabb5f58a8882cb2`](https://www.okx.com/web3/explorer/xlayer-test/address/0x0e50e26e15cef93279bb4db2eabb5f58a8882cb2) · demo gig with 75% payout: [https://safegig-nimilols-projects.vercel.app/gig/4](https://safegig-nimilols-projects.vercel.app/gig/4)
+
 ## The problem
 A creator does the work, and then the payer refuses to pay. Or a payer locks money, and the worker delivers nothing. Small gigs stall on
 "send first, I go pay you after".
@@ -36,7 +38,7 @@ A creator does the work, and then the payer refuses to pay. Or a payer locks mon
 | Escrow: holding funds, state machine, dispute window, timeouts | **Onchain**, `SafeGigEscrow` on X Layer | Money logic must be trustless |
 | Payout split `popcount(pass bits) × 10000 ÷ items` | **Onchain** in `SafeGigEscrow.computeScore`. The same rule is a **TapeOut NAND/LATCH circuit**, verified on all 256 inputs (`circuit/`). **Tape-out is pending** (see below) | Deterministic and re-checkable by anyone |
 | Verdict authenticity (signer, gig, delivery, score, report hash) | **Onchain** EIP-712 signature check | A verdict can't be forged or replayed to another gig, delivery or chain |
-| Gig records: checklist text, delivery link and hash, verdict report with per-item evidence, payouts | **Onchain** events + storage on X Layer | Anyone can audit a gig with no database |
+| Gig records: checklist text, delivery link and hash, verdict report with per-item evidence, payouts | **Onchain** storage (`getMetadata`, `getReport`, `getGig`) + events on X Layer | Anyone can audit a gig with no database. Stored in state because the testnet RPC caps log queries at 100 blocks |
 | AI judgement: reading the delivery, deciding pass/fail per item | **Off-circuit** (Gemini, server-side) | AI isn't deterministic, so it can't be a circuit. It only produces a signed score |
 | Frontend, delivery file hosting | **Off-circuit** (Next.js on Vercel; deliveries are links) | Interface only |
 
@@ -83,7 +85,7 @@ SafeGigEscrow.sol  (X Layer)  ── holds funds, state machine, EIP-712 verdict
 ## Run it
 ```bash
 npm install
-npm test                                   # 22 contract tests (Hardhat)
+npm test                                   # 23 contract tests (Hardhat)
 npx tsx circuit/build.ts && npx tsx circuit/simulate.ts   # circuit 256/256
 node scripts/keygen.mjs                    # testnet-only throwaway keys into .env (gitignored)
 cd contracts && npx hardhat run scripts/deploy.ts --network xlayerTestnet   # needs test OKB on DEPLOYER

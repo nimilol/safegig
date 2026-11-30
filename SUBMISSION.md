@@ -42,9 +42,9 @@ Honesty notes:
 - Contracts are unaudited, and the testnet uses demo funds.
 
 ## Links (fill from PROOF.md)
-- Public URL: **TO FILL**
-- SafeGigEscrow (X Layer testnet 1952): **TO FILL** + explorer link
-- Demo gig transactions (create, fund, accept, deliver, verdict, payout): **TO FILL**
+- Public URL: https://safegig-nimilols-projects.vercel.app
+- SafeGigEscrow (X Layer testnet 1952): 0x0e50e26e15cef93279bb4db2eabb5f58a8882cb2 — https://www.okx.com/web3/explorer/xlayer-test/address/0x0e50e26e15cef93279bb4db2eabb5f58a8882cb2
+- Demo gig #4 (75%): https://safegig-nimilols-projects.vercel.app/gig/4 — all transactions listed in PROOF.md / DEPLOYMENTS.md
 - Payout circuit ID / processor: **TO FILL** (or: "fallback — netlist verified 256/256, see repo circuit/")
 - GitHub: github.com/nimilol/safegig (make it public)
 - Demo video: **TO FILL**
