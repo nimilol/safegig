@@ -6,8 +6,8 @@ Prize pool: 100,000 USDT. Submit via https://forms.gle/EoDNbxQ65dev1wFd9
 SafeGig is an escrow for creators and freelancers paid in crypto.
 A client locks the full payment in a smart contract on X Layer before
 work starts. An AI checks the delivery against a checklist both sides
-agreed upfront. Fully done = full pay. Partly done = partial pay in
-proportion. Nothing done = money back. The goal is fair to both sides.
+agreed upfront. Complete job (AI saw it, every item passed) = full pay.
+Not complete or not viewable = nothing paid, job reopens. Never delivered = money back. The goal is fair to both sides.
 
 ## Hard rule — never break this
 - The project MUST use TapeOut circuits, contracts, or onchain data
@@ -30,7 +30,7 @@ proportion. Nothing done = money back. The goal is fair to both sides.
   (gitignored). Never commit keys.
 
 ## TapeOut facts (fill from docs/tapeout/)
-- Escrow contract: see deployments/1952.json + docs/tapeout/ADDRESSES.md (our own contract)
+- Escrow contract: 0x6c5380d81cabb8cecc4a42aee987307c0a2e8dd4 (testnet 1952) — deployments/1952.json
 - Payout circuit: **5.2.461** taped out on X Layer mainnet (tx 0xa171baf493e8e89a2ffa458d7fb09d6f3351b25cf596169b64079efa8e6744fc)
 - Processor: CircuitWill #461 0x099004aaf7142fb7ad849c4714cf943583bca773
 - Escrow computes the same payout rule itself; it does not call the circuit (no evaluation ABI in docs/tapeout/)
@@ -60,7 +60,9 @@ proportion. Nothing done = money back. The goal is fair to both sides.
   plus a score in basis points (0-10000). The AI signs its verdict.
   Only the authorised verifier address can submit a verdict
   onchain. A verdict cannot be replayed to another gig.
-- Payout: worker gets price * score / 10000, client gets the rest.
+- Payout: COMPLETE JOB, COMPLETE PAY. Only a 100% verdict pays (100% to the
+  worker). Any lower verdict rejects the delivery onchain and reopens the gig.
+  The AI must see the work itself (videos: Drive/.mp4; X/IG/TikTok refused).
 - Dispute: 24 hours after a verdict, either side may dispute by
   naming a specific checklist item. AI re-checks only those items.
   That re-check is final.

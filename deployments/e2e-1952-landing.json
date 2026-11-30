@@ -1,0 +1,121 @@
+{
+  "chainId": 1952,
+  "scenario": "landing.json",
+  "gigId": "2",
+  "escrow": "0x6c5380d81cabb8cecc4a42aee987307c0a2e8dd4",
+  "token": "0x816c46844694f326a5f60d731e64b5c1baf9009a",
+  "scoreBps": 10000,
+  "attempts": [
+    {
+      "delivery": "https://safegig-nimilols-projects.vercel.app/demo/mama-tee-landing.html",
+      "complete": false,
+      "summary": "Not complete: 6 of 8 items done. Fix: Includes a link to the bakery's Instagram page; Includes a table of opening hours for each day of the week. Nothing has been paid and the job is open again. Redo it and resubmit.",
+      "tx": "0x2056726517fe0d3c44e05d5b615f60688cdec36894f61239b681c9add03f260c"
+    },
+    {
+      "delivery": "https://safegig-nimilols-projects.vercel.app/demo/mama-tee-landing-v2.html",
+      "complete": true,
+      "summary": "All 8 items done. Job complete: full payment. All eight checklist items were successfully delivered and verified against the page content.",
+      "tx": "0x421e9068bfd2b204ff2081db77345f1f9e59d285b39f10f927004281775a7d50"
+    }
+  ],
+  "workerGot": "100",
+  "clientRefund": "0",
+  "verdict": {
+    "gigId": "2",
+    "deliveryHash": "0x4670bf90e0618aab0c786b6f12072e9f5a1ee6ff949793c4c3f0ad06c2dafa12",
+    "items": [
+      {
+        "item": 1,
+        "pass": true,
+        "evidence": "Found heading '# Mama Tee's Bakery'"
+      },
+      {
+        "item": 2,
+        "pass": true,
+        "evidence": "Found sections '## About', '## Menu' and '## Contact'"
+      },
+      {
+        "item": 3,
+        "pass": true,
+        "evidence": "Menu lists 6 items with prices in ₦"
+      },
+      {
+        "item": 4,
+        "pass": true,
+        "evidence": "Contact section includes 'Phone: +234 803 123 4567'"
+      },
+      {
+        "item": 5,
+        "pass": true,
+        "evidence": "Includes link 'https://wa.me/2348031234567?text=I%20want%20to%20order'"
+      },
+      {
+        "item": 6,
+        "pass": true,
+        "evidence": "Footer contains '© 2026 Mama Tee's Bakery.'"
+      },
+      {
+        "item": 7,
+        "pass": true,
+        "evidence": "Includes link 'https://www.instagram.com/mamateesbakery.demo'"
+      },
+      {
+        "item": 8,
+        "pass": true,
+        "evidence": "Opening hours table lists Monday through Sunday"
+      }
+    ],
+    "scoreBps": 10000,
+    "summary": "All 8 items done. Job complete: full payment. All eight checklist items were successfully delivered and verified against the page content."
+  },
+  "signer": "0xD1aD181910052F90aFfbD0DBDc7F24F405fE604e",
+  "proof": [
+    {
+      "step": "approve",
+      "tx": "0x53bcacab374b10a7e6fa207c6119d64d50b6c4b1a6c882075065abe8fa2ab130",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0x53bcacab374b10a7e6fa207c6119d64d50b6c4b1a6c882075065abe8fa2ab130"
+    },
+    {
+      "step": "createGig",
+      "tx": "0x3db8383ddcf662b9bdd8b96e4898555979cffa21af8205c5038bfb9e0e18c7b6",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0x3db8383ddcf662b9bdd8b96e4898555979cffa21af8205c5038bfb9e0e18c7b6"
+    },
+    {
+      "step": "fundGig",
+      "tx": "0xb9587dd92004f9fb58f7c99b382113b005f5bc557bc7aa47ac49cc4763f8f0c9",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0xb9587dd92004f9fb58f7c99b382113b005f5bc557bc7aa47ac49cc4763f8f0c9"
+    },
+    {
+      "step": "acceptGig",
+      "tx": "0x6309c926c99ae1befdb8542f403de679640eab5bb9ba7afdc88790d3b1c19aa3",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0x6309c926c99ae1befdb8542f403de679640eab5bb9ba7afdc88790d3b1c19aa3"
+    },
+    {
+      "step": "submitDelivery #1",
+      "tx": "0x4c9cc47e2bbe6b2b3a0577c2e938038f611c712341f42ba6c615589a222219e1",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0x4c9cc47e2bbe6b2b3a0577c2e938038f611c712341f42ba6c615589a222219e1"
+    },
+    {
+      "step": "submitVerdict #1 (rejected)",
+      "tx": "0x2056726517fe0d3c44e05d5b615f60688cdec36894f61239b681c9add03f260c",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0x2056726517fe0d3c44e05d5b615f60688cdec36894f61239b681c9add03f260c"
+    },
+    {
+      "step": "submitDelivery #2",
+      "tx": "0xccb0e9f9d2877a7481e0a090792a952890486526d9a566626c5b8ce001842af0",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0xccb0e9f9d2877a7481e0a090792a952890486526d9a566626c5b8ce001842af0"
+    },
+    {
+      "step": "submitVerdict #2 (complete)",
+      "tx": "0x421e9068bfd2b204ff2081db77345f1f9e59d285b39f10f927004281775a7d50",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0x421e9068bfd2b204ff2081db77345f1f9e59d285b39f10f927004281775a7d50"
+    },
+    {
+      "step": "approveRelease",
+      "tx": "0x3f1f71259dd93fcadb2999ffd813e97bcc5e73971c78413231441aec2ef220e2",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0x3f1f71259dd93fcadb2999ffd813e97bcc5e73971c78413231441aec2ef220e2"
+    }
+  ],
+  "at": "2026-11-30T18:51:54.191Z"
+}

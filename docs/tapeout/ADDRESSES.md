@@ -6,10 +6,10 @@
 - Gas token: OKB on both
 
 ## SafeGig (fill after deploy, with explorer links)
-- SafeGigEscrow (testnet 1952): 0x0e50e26e15cef93279bb4db2eabb5f58a8882cb2 — https://www.okx.com/web3/explorer/xlayer-test/address/0x0e50e26e15cef93279bb4db2eabb5f58a8882cb2 — our own contract, deployed 30 Nov 2026 (block 47581170). ABI: docs/tapeout/abis/SafeGigEscrow.json
-- DemoUSD (testnet 1952, no value): 0x367a44ffd0983faededce9e3892438644bb4facc — https://www.okx.com/web3/explorer/xlayer-test/address/0x367a44ffd0983faededce9e3892438644bb4facc
+- SafeGigEscrow (testnet 1952): 0x6c5380d81cabb8cecc4a42aee987307c0a2e8dd4 — https://www.okx.com/web3/explorer/xlayer-test/address/0x6c5380d81cabb8cecc4a42aee987307c0a2e8dd4 — our own contract, rule: complete job, complete pay (block 47605228). ABI: docs/tapeout/abis/SafeGigEscrow.json
+- DemoUSD (testnet 1952, no value): 0x816c46844694f326a5f60d731e64b5c1baf9009a — https://www.okx.com/web3/explorer/xlayer-test/address/0x816c46844694f326a5f60d731e64b5c1baf9009a
 - Verifier signer: 0xD1aD181910052F90aFfbD0DBDc7F24F405fE604e
-- Superseded first deploy (do not use): escrow 0xf646ca033f75fce454af824d093292823cdd927c
+- Superseded (history only): 0x0e50e26e15cef93279bb4db2eabb5f58a8882cb2 (partial-pay rule), 0xf646ca033f75fce454af824d093292823cdd927c (first deploy)
 - SafeGigEscrow (mainnet 196): not deployed (needs a confirmed stablecoin address first)
 - Payout circuit: **5.2.461** (ERC-721 tokenId 5, X Layer mainnet 196) — tape-out tx https://www.oklink.com/xlayer/tx/0xa171baf493e8e89a2ffa458d7fb09d6f3351b25cf596169b64079efa8e6744fc
 - Processor contract: CircuitWill #461 `0x099004aaf7142fb7ad849c4714cf943583bca773` — https://www.oklink.com/xlayer/address/0x099004aaf7142fb7ad849c4714cf943583bca773

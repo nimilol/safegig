@@ -1,0 +1,122 @@
+{
+  "chainId": 1952,
+  "scenario": "video.json",
+  "gigId": "1",
+  "escrow": "0x6c5380d81cabb8cecc4a42aee987307c0a2e8dd4",
+  "token": "0x816c46844694f326a5f60d731e64b5c1baf9009a",
+  "scoreBps": 10000,
+  "attempts": [
+    {
+      "delivery": "https://x.com/safegig/status/1",
+      "complete": false,
+      "summary": "The AI could not open the delivery: X (Twitter) blocks automated access, so the AI cannot open or watch this delivery. Upload the file to Google Drive (set sharing to 'Anyone with the link') or use a direct .mp4 link, then resubmit. Nothing has been paid and the job is open again.",
+      "tx": "0xe56f180767a24568c8aecccde3e3976df50da60b19c6b4fff60a82507894430b"
+    },
+    {
+      "delivery": "https://safegig-nimilols-projects.vercel.app/demo/safegig-promo-20s.mp4",
+      "complete": false,
+      "summary": "Not complete: 3 of 4 items done. Fix: 30-second video. Nothing has been paid and the job is open again. Redo it and resubmit.",
+      "tx": "0xac7517d3e9ee767122e6bfb70cf9ad631e85106c49e5d52c433574ec63b110db"
+    },
+    {
+      "delivery": "https://safegig-nimilols-projects.vercel.app/demo/safegig-promo-31s.mp4",
+      "complete": true,
+      "summary": "All 4 items done. Job complete: full payment. The delivered promo video meets all checklist requirements including duration, on-screen text, and background color.",
+      "tx": "0x6249893034cd9a7dc492749486d91d0e245086b80b84254fe7283bee278f5f8f"
+    }
+  ],
+  "workerGot": "100",
+  "clientRefund": "0",
+  "verdict": {
+    "gigId": "1",
+    "deliveryHash": "0x502cb7b50824844fce7d99ba184c63ce0a87aafcd789d0253738a6b08f55783f",
+    "items": [
+      {
+        "item": 1,
+        "pass": true,
+        "evidence": "Video is 31 s long (accepted range for 30 s: 27–34.5 s)."
+      },
+      {
+        "item": 2,
+        "pass": true,
+        "evidence": "The word 'SafeGig' appears clearly on the screen at 0s"
+      },
+      {
+        "item": 3,
+        "pass": true,
+        "evidence": "The tagline 'Complete job, complete pay' appears on screen at 0s"
+      },
+      {
+        "item": 4,
+        "pass": true,
+        "evidence": "The background color is dark green throughout the video"
+      }
+    ],
+    "scoreBps": 10000,
+    "summary": "All 4 items done. Job complete: full payment. The delivered promo video meets all checklist requirements including duration, on-screen text, and background color."
+  },
+  "signer": "0xD1aD181910052F90aFfbD0DBDc7F24F405fE604e",
+  "proof": [
+    {
+      "step": "mint demo dUSD",
+      "tx": "0xb8cc16efadff5b8227a002138fe8faf9e74635ce9543fe0cef7f9d8278ca5d8d",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0xb8cc16efadff5b8227a002138fe8faf9e74635ce9543fe0cef7f9d8278ca5d8d"
+    },
+    {
+      "step": "approve",
+      "tx": "0xb2016b600db7249aaa85d62d2c5547d240ff31f6060e7437568887b0571c1428",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0xb2016b600db7249aaa85d62d2c5547d240ff31f6060e7437568887b0571c1428"
+    },
+    {
+      "step": "createGig",
+      "tx": "0xb044bfe0216c938c94449ae59a510a8b2a9db10c55109c010e684a71d7f3e484",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0xb044bfe0216c938c94449ae59a510a8b2a9db10c55109c010e684a71d7f3e484"
+    },
+    {
+      "step": "fundGig",
+      "tx": "0xbc3a96d095812346c588e0a52f7c7a1c1c73e4e56950bbac6ea15a954e00f0e2",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0xbc3a96d095812346c588e0a52f7c7a1c1c73e4e56950bbac6ea15a954e00f0e2"
+    },
+    {
+      "step": "acceptGig",
+      "tx": "0x121c1246dd2428ca1bedd0df799b3f41e6370565c60ee083a0917a05ef75dc81",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0x121c1246dd2428ca1bedd0df799b3f41e6370565c60ee083a0917a05ef75dc81"
+    },
+    {
+      "step": "submitDelivery #1",
+      "tx": "0x299dd18abe00f3f0d2cad87f86f24f17a36eb93d5792b0d73b7c5fad039ea563",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0x299dd18abe00f3f0d2cad87f86f24f17a36eb93d5792b0d73b7c5fad039ea563"
+    },
+    {
+      "step": "submitVerdict #1 (rejected)",
+      "tx": "0xe56f180767a24568c8aecccde3e3976df50da60b19c6b4fff60a82507894430b",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0xe56f180767a24568c8aecccde3e3976df50da60b19c6b4fff60a82507894430b"
+    },
+    {
+      "step": "submitDelivery #2",
+      "tx": "0xc12617c63e29a8aff87b10b6920077674e96daa32de513de85f7ab89302023b0",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0xc12617c63e29a8aff87b10b6920077674e96daa32de513de85f7ab89302023b0"
+    },
+    {
+      "step": "submitVerdict #2 (rejected)",
+      "tx": "0xac7517d3e9ee767122e6bfb70cf9ad631e85106c49e5d52c433574ec63b110db",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0xac7517d3e9ee767122e6bfb70cf9ad631e85106c49e5d52c433574ec63b110db"
+    },
+    {
+      "step": "submitDelivery #3",
+      "tx": "0xb4586594a41dcb82f94a3a16f7a3dee123f363151f2604231398090529a958fb",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0xb4586594a41dcb82f94a3a16f7a3dee123f363151f2604231398090529a958fb"
+    },
+    {
+      "step": "submitVerdict #3 (complete)",
+      "tx": "0x6249893034cd9a7dc492749486d91d0e245086b80b84254fe7283bee278f5f8f",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0x6249893034cd9a7dc492749486d91d0e245086b80b84254fe7283bee278f5f8f"
+    },
+    {
+      "step": "approveRelease",
+      "tx": "0xde680738d2bc0ead78dc64f370c361ae7cf8800284fd67f60dc3764de0eb15a8",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0xde680738d2bc0ead78dc64f370c361ae7cf8800284fd67f60dc3764de0eb15a8"
+    }
+  ],
+  "at": "2026-11-30T18:50:24.240Z"
+}

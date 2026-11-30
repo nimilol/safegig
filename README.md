@@ -5,7 +5,7 @@ Built on X Layer for the X Layer TapeOut Accelerate hackathon (Build X Series, O
 
 > **Demo funds only. Contracts are unaudited.** Testnet uses `dUSD`, a mintable demo token with no value.
 
-**Live (X Layer testnet):** https://safegig-nimilols-projects.vercel.app · SafeGigEscrow [`0x0e50e26e15cef93279bb4db2eabb5f58a8882cb2`](https://www.okx.com/web3/explorer/xlayer-test/address/0x0e50e26e15cef93279bb4db2eabb5f58a8882cb2) · demo gig with 75% payout: [https://safegig-nimilols-projects.vercel.app/gig/4](https://safegig-nimilols-projects.vercel.app/gig/4)
+**Live (X Layer testnet):** https://safegig-nimilols-projects.vercel.app · SafeGigEscrow [`0x6c5380d81cabb8cecc4a42aee987307c0a2e8dd4`](https://www.okx.com/web3/explorer/xlayer-test/address/0x6c5380d81cabb8cecc4a42aee987307c0a2e8dd4) · demo gigs: [video](https://safegig-nimilols-projects.vercel.app/gig/1) · [landing page](https://safegig-nimilols-projects.vercel.app/gig/2)
 
 ## The problem
 A creator does the work, and then the payer refuses to pay. Or a payer locks money, and the worker delivers nothing. Small gigs stall on
@@ -17,15 +17,19 @@ A creator does the work, and then the payer refuses to pay. Or a payer locks mon
 2. **Money locks first.** The client deposits the full price into `SafeGigEscrow` on X Layer. The worker sees the locked balance
    on the gig page before starting.
 3. **Worker delivers** a public link. The link and a delivery hash are written onchain.
-4. **The AI verifies** the delivery against the checklist only: per item pass/fail, with one line of evidence each. It signs an
-   EIP-712 verdict. The AI never moves money.
-5. **Payout is deterministic.** The contract recomputes the score from the signed pass bits and pays
-   `worker = price × scoreBps ÷ 10000`, refunding the client the rest. 100% → all to the worker. 75% → 75/25. 0% → full refund.
+4. **The AI verifies the actual work** against the checklist only: per item pass/fail, with one line of evidence each. It
+   **watches videos** (Google Drive or direct .mp4) and measures their length from the file itself (a "30-second video" passes at
+   27–34.5 s). It never uses a page title, URL or caption as evidence of what a video contains. Links it cannot open (X, Instagram,
+   TikTok, Facebook, YouTube) are refused with re-upload instructions. It signs an EIP-712 verdict. The AI never moves money.
+5. **Complete job, complete pay.** The contract recomputes the score from the signed pass bits. Only a complete verdict
+   (every item passed) leads to payment, and it pays the worker **100%**. Anything less **rejects the delivery**: no money moves, the
+   AI's report stays onchain as "what to fix", and the gig **reopens**. Open gigs go back to the public, so anyone (including the
+   same worker) can take it. Nobody gets paid for work the AI did not see.
 6. **Dispute, fair to both.** Within 24h of the verdict, either side can dispute by naming a specific item and a reason. The AI
    re-checks **only the disputed items**, once. That re-check is final.
 7. **Timeouts stop stalling.**
    - No delivery by deadline + 48h → refund.
-   - Client silent after the verdict → release by score after 24h + 48h.
+   - Client silent after a complete verdict → full release after 24h + 48h.
    - No verdict within 72h of delivery → refund.
    - No final re-check within 48h of a dispute → the original verdict stands.
 
@@ -36,7 +40,7 @@ A creator does the work, and then the payer refuses to pay. Or a payer locks mon
 | Part | Where it runs | Why |
 |---|---|---|
 | Escrow: holding funds, state machine, dispute window, timeouts | **Onchain**, `SafeGigEscrow` on X Layer | Money logic must be trustless |
-| Payout split `popcount(pass bits) × 10000 ÷ items` | **Onchain** in `SafeGigEscrow.computeScore`. The same rule is **TapeOut circuit 5.2.461** (236 NAND, X Layer mainnet), verified on all 256 inputs (`circuit/`) | Deterministic and re-checkable by anyone |
+| Completion check `popcount(pass bits) × 10000 ÷ items` (pay only at 10000) | **Onchain** in `SafeGigEscrow.computeScore`. The same rule is **TapeOut circuit 5.2.461** (236 NAND, X Layer mainnet), verified on all 256 inputs (`circuit/`) | Deterministic and re-checkable by anyone |
 | Verdict authenticity (signer, gig, delivery, score, report hash) | **Onchain** EIP-712 signature check | A verdict can't be forged or replayed to another gig, delivery or chain |
 | Gig records: checklist text, delivery link and hash, verdict report with per-item evidence, payouts | **Onchain** storage (`getMetadata`, `getReport`, `getGig`) + events on X Layer | Anyone can audit a gig with no database. Stored in state because the testnet RPC caps log queries at 100 blocks |
 | AI judgement: reading the delivery, deciding pass/fail per item | **Off-circuit** (Gemini, server-side) | AI isn't deterministic, so it can't be a circuit. It only produces a signed score |
@@ -107,7 +111,9 @@ Local full stack: `npx hardhat node`, then deploy with `--network localhost`, `N
 
 ## Known limits (v1)
 - One gig = one delivery, no milestones. Equal weight per checklist item.
-- The verifier reads web pages, text, JSON, images and GitHub repos (file tree + README). For video, archives and PDFs it can only see
-  that the file exists, plus its type and size. Items that need watching or opening those are marked "Cannot verify" and scored as fail.
+- The verifier reads web pages, text, JSON, images, GitHub repos and **videos up to ~18 MB** (Google Drive "Anyone with the link" or a
+  direct .mp4). Larger videos, PDFs and archives, and links on X / Instagram / TikTok / Facebook / YouTube, can't be inspected: those
+  deliveries are rejected with re-upload instructions and nothing is paid.
+- Gemini's free tier has daily request limits; the verifier falls back across several models, but a heavy day can still exhaust them.
 - WalletConnect isn't wired in v1. Injected browser wallets only.
 - The verifier is a single trusted signer key. Upgrading to a TapeAPI-attested service is the target integration.
