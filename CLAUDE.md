@@ -30,9 +30,10 @@ proportion. Nothing done = money back. The goal is fair to both sides.
   (gitignored). Never commit keys.
 
 ## TapeOut facts (fill from docs/tapeout/)
-- Escrow contract: [ADDRESS — TO CONFIRM after deploy]
-- Payout circuit: [CIRCUIT ID, e.g. token.processor — TO CONFIRM]
-- Processor: [ADDRESS — TO CONFIRM]
+- Escrow contract: see deployments/1952.json + docs/tapeout/ADDRESSES.md (our own contract)
+- Payout circuit: netlist verified 256/256 (circuit/); CIRCUIT ID TO CONFIRM after FabX tape-out
+- Processor: [ADDRESS — TO CONFIRM after tape-out]
+- Fallback in use: escrow computes the same payout rule from verifier-signed pass bits
 - DeWEB container: [NAME / ID — optional, Day 6-7 only]
 - Docs: docs/tapeout/INTEGRATION.md, docs/tapeout/ADDRESSES.md
 
@@ -43,9 +44,12 @@ proportion. Nothing done = money back. The goal is fair to both sides.
 
 ## Stack and commands
 - Frontend: Next.js + Tailwind + viem / wagmi
-- Contracts: Hardhat or Foundry, Solidity 0.8.x
-- Build: [command — TO FILL]  Test: [command — TO FILL]
-  Dev: [command — TO FILL]
+- Contracts: Hardhat 2 + hardhat-viem, Solidity 0.8.24, OZ 5.0.2, evm paris
+- Test: `npm test` (contracts)   Circuit: `npx tsx circuit/build.ts && npx tsx circuit/simulate.ts`
+- Dev: `npm run dev` (frontend, needs frontend/.env.local)   Build: `npm run build`
+- Deploy: `cd contracts && npx hardhat run scripts/deploy.ts --network xlayerTestnet` then `node scripts/export-abi.mjs`
+- E2E: `CHAIN=1952 DELIVERY_URL=... npx tsx scripts/e2e-demo.ts` (Node needs NODE_USE_ENV_PROXY=1 behind a proxy)
+- AI verifier: frontend/lib/verifier/ (Gemini via OpenAI-compatible endpoint, GEMINI_API_KEY)
 - Run tests after every contract or wiring change.
 
 ## SafeGig rules

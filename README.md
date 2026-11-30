@@ -1,33 +1,112 @@
 # SafeGig
 
-Escrow for creators and freelancers paid in crypto, with AI verification that pays fairly to both sides.
+**Escrow for creators and freelancers paid in crypto, with AI verification that pays fairly to both sides.**
+Built on X Layer for the X Layer TapeOut Accelerate hackathon (Build X Series, OKX).
 
-**X Layer TapeOut Accelerate — deadline 7 Dec 2026, 23:59 UTC (provisional)**
+> **Demo funds only. Contracts are unaudited.** Testnet uses `dUSD`, a mintable demo token with no value.
 
-## How it works
-1. Client and worker agree a checklist (max 8 items) — that is what "done" means.
-2. Client locks the full payment in a smart contract on X Layer before work starts.
-3. Worker delivers.
-4. An AI checks the delivery against the checklist and signs its verdict.
-5. Fully done = full pay. Partly done = partial pay in proportion. Nothing done = money back.
-6. Either side can dispute within 24 hours by naming a specific checklist item. The AI re-checks only those items. That re-check is final.
+## The problem
+A creator does the work, and then the payer refuses to pay. Or a payer locks money, and the worker delivers nothing. Small gigs stall on
+"send first, I go pay you after".
 
-## What runs where
-- **Onchain / in-circuit:** escrow, payout split, timeout, dispute window.
-- **Off-circuit:** AI judgement, frontend, delivery file hosting. The hackathon FAQ allows this — explain it in the submission.
+## How SafeGig fixes it
+1. **Agree first, in writing.** The client creates a gig with a checklist of up to 8 checkable items. The checklist text is stored
+   onchain (`GigMetadata` event), and its hash sits in the gig record. No checklist, no gig.
+2. **Money locks first.** The client deposits the full price into `SafeGigEscrow` on X Layer. The worker sees the locked balance
+   on the gig page before starting.
+3. **Worker delivers** a public link. The link and a delivery hash are written onchain.
+4. **The AI verifies** the delivery against the checklist only: per item pass/fail, with one line of evidence each. It signs an
+   EIP-712 verdict. The AI never moves money.
+5. **Payout is deterministic.** The contract recomputes the score from the signed pass bits and pays
+   `worker = price × scoreBps ÷ 10000`, refunding the client the rest. 100% → all to the worker. 75% → 75/25. 0% → full refund.
+6. **Dispute, fair to both.** Within 24h of the verdict, either side can dispute by naming a specific item and a reason. The AI
+   re-checks **only the disputed items**, once. That re-check is final.
+7. **Timeouts stop stalling.**
+   - No delivery by deadline + 48h → refund.
+   - Client silent after the verdict → release by score after 24h + 48h.
+   - No verdict within 72h of delivery → refund.
+   - No final re-check within 48h of a dispute → the original verdict stands.
+
+**The rule that makes it fair: the AI checks what was agreed, not what the payer feels like after the work is done.**
+
+## What runs where (in-circuit vs off-circuit), honestly
+
+| Part | Where it runs | Why |
+|---|---|---|
+| Escrow: holding funds, state machine, dispute window, timeouts | **Onchain**, `SafeGigEscrow` on X Layer | Money logic must be trustless |
+| Payout split `popcount(pass bits) × 10000 ÷ items` | **Onchain** in `SafeGigEscrow.computeScore`. The same rule is a **TapeOut NAND/LATCH circuit**, verified on all 256 inputs (`circuit/`). **Tape-out is pending** (see below) | Deterministic and re-checkable by anyone |
+| Verdict authenticity (signer, gig, delivery, score, report hash) | **Onchain** EIP-712 signature check | A verdict can't be forged or replayed to another gig, delivery or chain |
+| Gig records: checklist text, delivery link and hash, verdict report with per-item evidence, payouts | **Onchain** events + storage on X Layer | Anyone can audit a gig with no database |
+| AI judgement: reading the delivery, deciding pass/fail per item | **Off-circuit** (Gemini, server-side) | AI isn't deterministic, so it can't be a circuit. It only produces a signed score |
+| Frontend, delivery file hosting | **Off-circuit** (Next.js on Vercel; deliveries are links) | Interface only |
+
+### TapeOut payout circuit: status
+- `circuit/popcount8-payout.json`: 208 NAND + 14 LATCH. 8 checklist bits in → payout in basis points out, latched.
+- `npx tsx circuit/build.ts && npx tsx circuit/simulate.ts` gives **256/256 inputs correct** plus a latch hold test.
+  The table is in `circuit/verification-table.csv`.
+- **Not taped out yet.** The circuit ID and processor address aren't issued, so they aren't claimed anywhere.
+  Until then the documented **fallback** applies: the escrow contract computes the identical rule from the verifier-signed bits.
+  The contract test suite checks the contract against the same 256-row truth table. The escrow doesn't call the circuit
+  onchain, because no processor ABI exists in `docs/tapeout/`.
+
+### TapeAPI
+The verdict follows the TapeAPI **TAPI-21 pattern**: a signed, request-bound receipt saying who verified, what request and what result.
+It is checked onchain by signer. **This is not a TapeAPI integration**: no TapeAPI SDK or endpoint is called.
+TapeAPIEscrow and ServiceDirectory are **not deployed** (TapeAPI docs v3.0.0), and SafeGig doesn't use them.
+
+## Architecture
+```
+Next.js + Tailwind + wagmi/viem (injected wallets: OKX Wallet, MetaMask…)
+   │  create / fund / accept / deliver / dispute  (user signs in their wallet)
+   ▼
+SafeGigEscrow.sol  (X Layer)  ── holds funds, state machine, EIP-712 verdict check, payout by rule
+   ▲  submitVerdict(gigId, scoreBps, passMask, itemResultsHash, signature, report)
+   │
+/api/verify, /api/recheck  (Next.js server routes = AI verifier, off-circuit)
+   reads checklist + delivery FROM CHAIN → opens the delivery link → Gemini → pass bits
+   → score computed in code → signs EIP-712 → relays tx (anyone may relay; only the verifier key's signature counts)
+```
+
+## Contract notes (deviations from the original spec, all deliberate)
+- `createGig(checklistHash, itemCount, price, deadline, worker, metadata)`: adds `itemCount` (needed for the score) and the
+  checklist JSON. The contract requires `keccak256(metadata) == checklistHash`. `worker = 0x0` makes an open gig.
+- `submitVerdict(…, passMask, …, report)` / `submitFinalVerdict`: the score must equal `computeScore(passMask, itemCount)`, and
+  `keccak256(report) == itemResultsHash`. The report (the spec's verdict JSON) is emitted onchain, so both sides see the evidence.
+- "Only the verifier can submit a verdict" is enforced by **signature**. Anyone can relay it, but only a verdict signed by the
+  immutable `verifier` address is accepted. That signature is bound to chainId, contract, gigId, deliveryHash, score, bits, report hash and the final flag.
+- `approveRelease(gigId)`: the client accepts the verdict early (the "client approves early" path in `release`).
+- Added fallbacks: no verdict within 72h of delivery → refund; no final verdict within 48h of a dispute → the original verdict stands.
+- No owner, no admin, no upgrade path. Reentrancy guard on every payout. Checks-effects-interactions throughout.
+- Built with Hardhat (Foundry binaries couldn't be downloaded in the build environment) and OpenZeppelin 5.0.2, targeting the
+  `paris` EVM so it runs on any X Layer EVM version.
+
+## Run it
+```bash
+npm install
+npm test                                   # 22 contract tests (Hardhat)
+npx tsx circuit/build.ts && npx tsx circuit/simulate.ts   # circuit 256/256
+node scripts/keygen.mjs                    # testnet-only throwaway keys into .env (gitignored)
+cd contracts && npx hardhat run scripts/deploy.ts --network xlayerTestnet   # needs test OKB on DEPLOYER
+cd .. && node scripts/export-abi.mjs
+# frontend/.env.local: NEXT_PUBLIC_CHAIN_ID, NEXT_PUBLIC_ESCROW_ADDRESS, NEXT_PUBLIC_TOKEN_ADDRESS,
+#                      NEXT_PUBLIC_DEPLOY_BLOCK (from deployments/<chain>.json), VERIFIER_KEY, GEMINI_API_KEY
+npm run dev                                # http://localhost:3000
+CHAIN=1952 DELIVERY_URL=https://<site>/demo/mama-tee-landing.html npx tsx scripts/e2e-demo.ts
+```
+Local full stack: `npx hardhat node`, then deploy with `--network localhost`, `NEXT_PUBLIC_CHAIN_ID=31337` and `VERIFIER_ALLOW_LOCAL=1`.
+`scripts/ui-e2e.mjs` drives the real UI in Chromium with an injected test wallet (create → … → dispute → final re-check).
 
 ## Repo
-- `CLAUDE.md` — the rules Claude Code must follow. Read it first.
-- `docs/tapeout/` — real TapeOut addresses, integration notes, circuit spec, TapeAPI notes, Telegram answers. If it is not in here, do not invent it — stop and ask.
-- `contracts/SafeGigEscrow.sol` — the escrow contract (built in Prompt 2 / Day 2).
-- `src/lib/tapeout.ts` — the one file for all TapeOut calls. TODOs only until a real ABI exists.
-- `frontend/` — Next.js, 3 pages: create gig, gig detail, my gigs.
-- `PROOF.md` — submission evidence, updated every day.
+- `contracts/`: `SafeGigEscrow.sol`, `DemoUSD.sol` (testnet only), tests, deploy script
+- `frontend/`: 3 pages (`/` browse + create, `/gig/[id]` detail, `/my`) and the verifier API routes (`lib/verifier/`)
+- `circuit/`: payout circuit netlist, simulator, 256-row verification table, FabX build sheet
+- `src/lib/tapeout.ts`: the one file for TapeOut references (circuit status). No invented ABIs
+- `docs/tapeout/`: source of truth for TapeOut facts. `abis/` holds our own contracts' ABIs
+- `PROOF.md`: submission evidence · `DEPLOYMENTS.md`: addresses and transactions · `SUBMISSION.md`: form draft and demo script
 
-## Build plan and teaching guide
-- Build plan: `../safegig-build-plan/safegig-build-plan.md`
-- Teach Claude Code TapeOut guide: `../teach-claude-code-tapeout/teach-claude-code-tapeout.pdf`
-- Starter pack (source of these files): `../safegig-starter-pack/safegig-starter-pack.md`
-
-## Status
-Day 1 scaffold — 30 Nov 2026. No product code yet. Run Prompt 1 in Claude Code first: "Research, no code."
+## Known limits (v1)
+- One gig = one delivery, no milestones. Equal weight per checklist item.
+- The verifier reads web pages, text, JSON, images and GitHub repos (file tree + README). For video, archives and PDFs it can only see
+  that the file exists, plus its type and size. Items that need watching or opening those are marked "Cannot verify" and scored as fail.
+- WalletConnect isn't wired in v1. Injected browser wallets only.
+- The verifier is a single trusted signer key. Upgrading to a TapeAPI-attested service is the target integration.
