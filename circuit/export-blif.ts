@@ -1,6 +1,6 @@
 // Exports the SafeGig payout circuit as BLIF for the TapeOut canvas "Import BLIF" feature.
 // Purely combinational: x0..x7 (checklist pass bits) -> q0..q13 (payout in basis points).
-// Every gate is a 2-input NAND written as `.names a b out` with on-set rows `0- 1` and `-0 1`.
+// Every gate is a 2-input NAND written as its off-set: `.names a b out` + row `11 0` (one cube -> one NAND on import).
 import fs from "node:fs";
 import path from "node:path";
 
@@ -31,7 +31,7 @@ const lines: string[] = [
   `.inputs ${Array.from({ length: 8 }, (_, i) => `x${i}`).join(" ")}`,
   `.outputs ${latches.map((l) => l.id).join(" ")}`,
 ];
-for (const g of nands) lines.push(`.names ${sig(g.in[0])} ${sig(g.in[1])} ${sig(g.id)}`, "0- 1", "-0 1");
+for (const g of nands) lines.push(`.names ${sig(g.in[0])} ${sig(g.in[1])} ${sig(g.id)}`, "11 0");
 for (const [drv, out] of buffers) lines.push(`.names ${sig(drv)} ${out}`, "1 1");
 for (const q of constOutputs) lines.push(`.names ${q}`); // constant 0 (no on-set rows)
 lines.push(".end", "");

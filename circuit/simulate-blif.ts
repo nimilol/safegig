@@ -23,8 +23,10 @@ function evalAll(vals: Record<string, number>) {
   while (pending.length) {
     const next = pending.filter((tb) => {
       if (!tb.ins.every((s) => s in v)) return true;
-      const on = tb.rows.some(([pat]) => [...pat].every((c, i) => c === "-" || Number(c) === v[tb.ins[i]]));
-      v[tb.out] = on ? 1 : 0;
+      // BLIF: rows list either the ON-set (output column 1) or the OFF-set (output column 0); no rows = constant 0.
+      const match = tb.rows.some(([pat]) => [...pat].every((c, i) => c === "-" || Number(c) === v[tb.ins[i]]));
+      const offSet = tb.rows.length > 0 && tb.rows[0][1] === "0";
+      v[tb.out] = offSet ? (match ? 0 : 1) : match ? 1 : 0;
       return false;
     });
     if (next.length === pending.length) throw new Error("combinational loop or undefined signal");

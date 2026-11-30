@@ -21,14 +21,14 @@ https://safegig-nimilols-projects.vercel.app/circuit/safegig-payout.blif
 ## Steps
 1. **Wallet:** open https://tapeout.net, connect your wallet, and switch to **X Layer** (mainnet, 196). Keep about 0.01–0.05 OKB for gas.
 2. **Transistors:** pick a processor (CPU) on X Layer that has supply left. Prefer a free or cheap mint price. Mint about
-   **250 transistors**: the circuit burns about 236 (208 NAND + 2 output buffers per output pin, as the importer reports).
+   **250 transistors**: the circuit burns about 237 (208 NAND + 1 buffer + 2 output buffers per output pin, as the importer reports).
    Note the processor's name and address.
    **(check on screen: the processor list and mint button.)**
 3. **Canvas:** open the processor canvas (画布), then use **Import BLIF / 导入 BLIF 网表** and choose `safegig-payout.blif`.
 4. **Check the import preview before you confirm:**
    - Pins: 8 inputs (x0–x7), 14 outputs (q0–q13).
-   - "Gates in the netlist": about 209–210.
-   - "Transistors actually burned": about 236 (the preview gives the exact number; that's what you need to hold).
+   - "Gates in the netlist": about 209.
+   - "Transistors actually burned": about 237 (the preview gives the exact number; that's what you need to hold).
    - Then press **Import to canvas / 导入到画布**. This replaces whatever is on the canvas.
 5. **Test it in the browser simulator** (free). Set the inputs and read q13…q0 as binary:
 
