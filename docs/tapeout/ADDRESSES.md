@@ -14,6 +14,12 @@
 - Payout circuit: [CIRCUIT ID token.processor — TO CONFIRM]
 - Processor contract: [ADDRESS — TO CONFIRM]
 
+## TapeOut protocol on X Layer (from the official tapeout.net app config, read 30 Nov 2026 — confirm in Telegram)
+- Network: X Layer **mainnet 196** only (no testnet listed). Explorer used by the app: https://www.oklink.com/xlayer
+- Processor factory (X Layer): 0x1f09daefa827f02cbb40967cc91b259763760761
+- Protocol paper: https://tapeout.net/TapeOut-Protocol.pdf (transistor = ERC-1155 NAND token; tape-out burns them and mints the circuit as ERC-721)
+- No ABI recorded here. SafeGig does not call these contracts; the user tapes out through the tapeout.net canvas.
+
 ## TapeAPI (verified, tapeapi.fun docs, v3.0.0)
 - Public API: https://api.tapeapi.fun
 - MCP: https://api.tapeapi.fun/mcp
