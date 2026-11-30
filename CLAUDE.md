@@ -62,7 +62,8 @@ Not complete or not viewable = nothing paid, job reopens. Never delivered = mone
   onchain. A verdict cannot be replayed to another gig.
 - Payout: COMPLETE JOB, COMPLETE PAY. Only a 100% verdict pays (100% to the
   worker). Any lower verdict rejects the delivery onchain and reopens the gig.
-  The AI must see the work itself (videos: Drive/.mp4; X/IG/TikTok refused).
+  The AI must see the work itself (videos up to 200 MB: Drive/.mp4, >18 MB via
+  Gemini File API; X/IG/TikTok/YouTube refused).
 - Dispute: 24 hours after a verdict, either side may dispute by
   naming a specific checklist item. AI re-checks only those items.
   That re-check is final.

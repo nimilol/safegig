@@ -1,10 +1,12 @@
 {
-  "title": "10-second high-resolution animation clip",
-  "description": "A 10-second animated clip, delivered as a link the AI can watch. The file is ~30 MB, above the 18 MB inline limit, so it tests Gemini's File API path.",
+  "title": "10-second high-resolution nature clip",
+  "description": "A 10-second nature clip, delivered as a link the AI can watch. The file is ~30 MB (above the 18 MB inline limit), so it tests Gemini's File API path.",
   "price": "100",
   "checklist": [
     "10-second video",
-    "Shows a large animated rabbit"
+    "Outdoor nature scene with a large tree"
   ],
-  "deliveries": ["https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/1080/Big_Buck_Bunny_1080_10s_30MB.mp4"]
+  "deliveries": [
+    "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/1080/Big_Buck_Bunny_1080_10s_30MB.mp4"
+  ]
 }

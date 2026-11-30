@@ -18,7 +18,7 @@ A creator does the work, and then the payer refuses to pay. Or a payer locks mon
    on the gig page before starting.
 3. **Worker delivers** a public link. The link and a delivery hash are written onchain.
 4. **The AI verifies the actual work** against the checklist only: per item pass/fail, with one line of evidence each. It
-   **watches videos** (Google Drive or direct .mp4) and measures their length from the file itself (a "30-second video" passes at
+   **watches videos** up to 200 MB (Google Drive or direct .mp4; over 18 MB they go through Gemini's File API) and measures their length from the file itself (a "30-second video" passes at
    27–34.5 s). It never uses a page title, URL or caption as evidence of what a video contains. Links it cannot open (X, Instagram,
    TikTok, Facebook, YouTube) are refused with re-upload instructions. It signs an EIP-712 verdict. The AI never moves money.
 5. **Complete job, complete pay.** The contract recomputes the score from the signed pass bits. Only a complete verdict
@@ -111,8 +111,8 @@ Local full stack: `npx hardhat node`, then deploy with `--network localhost`, `N
 
 ## Known limits (v1)
 - One gig = one delivery, no milestones. Equal weight per checklist item.
-- The verifier reads web pages, text, JSON, images, GitHub repos and **videos up to ~18 MB** (Google Drive "Anyone with the link" or a
-  direct .mp4). Larger videos, PDFs and archives, and links on X / Instagram / TikTok / Facebook / YouTube, can't be inspected: those
+- The verifier reads web pages, text, JSON, images, GitHub repos and **videos up to 200 MB** (Google Drive "Anyone with the link" or a
+  direct .mp4; >18 MB via Gemini's File API, which needs the real `GEMINI_API_KEY` on the server). Larger videos, PDFs and archives, and links on X / Instagram / TikTok / Facebook / YouTube, can't be inspected: those
   deliveries are rejected with re-upload instructions and nothing is paid.
 - Gemini's free tier has daily request limits; the verifier falls back across several models, but a heavy day can still exhaust them.
 - WalletConnect isn't wired in v1. Injected browser wallets only.

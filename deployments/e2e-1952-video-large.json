@@ -1,0 +1,75 @@
+{
+  "chainId": 1952,
+  "scenario": "video-large.json",
+  "gigId": "5",
+  "escrow": "0x6c5380d81cabb8cecc4a42aee987307c0a2e8dd4",
+  "token": "0x816c46844694f326a5f60d731e64b5c1baf9009a",
+  "scoreBps": 10000,
+  "attempts": [
+    {
+      "delivery": "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/1080/Big_Buck_Bunny_1080_10s_30MB.mp4",
+      "complete": true,
+      "summary": "All 2 items done. Job complete: full payment. All checklist items were delivered successfully.",
+      "tx": "0xb2b3fee13d7d36c6bb1cf24371a39273126f00965887f5dd01965d970f8cd5a7"
+    }
+  ],
+  "workerGot": "100",
+  "clientRefund": "0",
+  "verdict": {
+    "gigId": "5",
+    "deliveryHash": "0xa53c3321a8cd4bd6d4b8ccad64b0c87df44ea90d2df6b665f629623de28c3f37",
+    "items": [
+      {
+        "item": 1,
+        "pass": true,
+        "evidence": "Video is 10 s long (accepted range for 10 s: 9–11.5 s)."
+      },
+      {
+        "item": 2,
+        "pass": true,
+        "evidence": "Visible large tree and grassy mound outdoors in a forest setting (00:00-00:09)."
+      }
+    ],
+    "scoreBps": 10000,
+    "summary": "All 2 items done. Job complete: full payment. All checklist items were delivered successfully."
+  },
+  "signer": "0xD1aD181910052F90aFfbD0DBDc7F24F405fE604e",
+  "proof": [
+    {
+      "step": "approve",
+      "tx": "0x2528463e1a54f678d4b7ed371a486c0aad0d75f5b4392f440f1b77ca887eb164",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0x2528463e1a54f678d4b7ed371a486c0aad0d75f5b4392f440f1b77ca887eb164"
+    },
+    {
+      "step": "createGig",
+      "tx": "0xa897faaca3e24d4bffd0196eb9f81f97be2d2013736239e2f568c0f0d80b3ab3",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0xa897faaca3e24d4bffd0196eb9f81f97be2d2013736239e2f568c0f0d80b3ab3"
+    },
+    {
+      "step": "fundGig",
+      "tx": "0x9ea0189f267ce5fa9208c76c3f8825e813e101e84ba0fe3824dd8239492ce0b0",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0x9ea0189f267ce5fa9208c76c3f8825e813e101e84ba0fe3824dd8239492ce0b0"
+    },
+    {
+      "step": "acceptGig",
+      "tx": "0x2dc4fb56c7468896716ef784c4feefab686903e71c2451a38409966bc4db14b5",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0x2dc4fb56c7468896716ef784c4feefab686903e71c2451a38409966bc4db14b5"
+    },
+    {
+      "step": "submitDelivery #1",
+      "tx": "0xd6504af9ba7b8de1792c7ef40a9f80eadbd93c0b090af9b451d972310b0dfb18",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0xd6504af9ba7b8de1792c7ef40a9f80eadbd93c0b090af9b451d972310b0dfb18"
+    },
+    {
+      "step": "submitVerdict #1 (complete)",
+      "tx": "0xb2b3fee13d7d36c6bb1cf24371a39273126f00965887f5dd01965d970f8cd5a7",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0xb2b3fee13d7d36c6bb1cf24371a39273126f00965887f5dd01965d970f8cd5a7"
+    },
+    {
+      "step": "approveRelease",
+      "tx": "0xeed69d836bd6571901d00672934a4f492a2f0e1d447f045a081a242a75e3a6e9",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0xeed69d836bd6571901d00672934a4f492a2f0e1d447f045a081a242a75e3a6e9"
+    }
+  ],
+  "at": "2026-11-30T19:34:10.891Z"
+}

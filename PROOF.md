@@ -23,7 +23,7 @@ That is the failure SafeGig exists to prevent, so the rule changed:
 - The worker is paid **only when the AI has seen the work and every checklist item passes**. No half payments.
 - An incomplete or unviewable delivery is **rejected onchain** (nothing moves, the AI's report says what to fix) and the gig
   **reopens** — open gigs go back to the public so anyone, including the same worker, can take it.
-- The AI **watches videos** (Gemini, from Google Drive or a direct .mp4) and measures video length from the file:
+- The AI **watches videos** up to **200 MB** (Gemini; ≤18 MB inline, larger via Gemini's File API; from Google Drive or a direct .mp4) and measures video length from the file:
   a "30-second video" passes at 27–34.5 s. X, Instagram, TikTok, Facebook and YouTube links are refused with re-upload instructions.
 
 ## Demo gig #1 (video) on X Layer testnet — every step onchain
@@ -56,6 +56,20 @@ Deliveries: (1) page with 6 of 8 items → rejected, nothing paid, (2) fixed pag
 | submitDelivery #2 | [0xccb0e9f9…](https://www.okx.com/web3/explorer/xlayer-test/tx/0xccb0e9f9d2877a7481e0a090792a952890486526d9a566626c5b8ce001842af0) |
 | submitVerdict #2 (complete) | [0x421e9068…](https://www.okx.com/web3/explorer/xlayer-test/tx/0x421e9068bfd2b204ff2081db77345f1f9e59d285b39f10f927004281775a7d50) |
 | approveRelease | [0x3f1f7125…](https://www.okx.com/web3/explorer/xlayer-test/tx/0x3f1f71259dd93fcadb2999ffd813e97bcc5e73971c78413231441aec2ef220e2) |
+
+## Demo gigs #4 and #5 — large video (30.7 MB, Gemini File API) via the live site's verifier
+- Gig #4: checklist asked for "a large animated rabbit"; the AI watched the clip and reported "static scene with a tree and hole,
+  no large animated rabbit" — correct (the rabbit appears later in that film). Rejected, **nothing paid**.
+- Gig #5: checklist matching the clip ("10-second video", "outdoor nature scene with a large tree") → complete, **100 dUSD paid**.
+| Step (gig #5) | Transaction |
+|---|---|
+| approve | [0x2528463e…](https://www.okx.com/web3/explorer/xlayer-test/tx/0x2528463e1a54f678d4b7ed371a486c0aad0d75f5b4392f440f1b77ca887eb164) |
+| createGig | [0xa897faac…](https://www.okx.com/web3/explorer/xlayer-test/tx/0xa897faaca3e24d4bffd0196eb9f81f97be2d2013736239e2f568c0f0d80b3ab3) |
+| fundGig | [0x9ea0189f…](https://www.okx.com/web3/explorer/xlayer-test/tx/0x9ea0189f267ce5fa9208c76c3f8825e813e101e84ba0fe3824dd8239492ce0b0) |
+| acceptGig | [0x2dc4fb56…](https://www.okx.com/web3/explorer/xlayer-test/tx/0x2dc4fb56c7468896716ef784c4feefab686903e71c2451a38409966bc4db14b5) |
+| submitDelivery #1 | [0xd6504af9…](https://www.okx.com/web3/explorer/xlayer-test/tx/0xd6504af9ba7b8de1792c7ef40a9f80eadbd93c0b090af9b451d972310b0dfb18) |
+| submitVerdict #1 (complete) | [0xb2b3fee1…](https://www.okx.com/web3/explorer/xlayer-test/tx/0xb2b3fee13d7d36c6bb1cf24371a39273126f00965887f5dd01965d970f8cd5a7) |
+| approveRelease | [0xeed69d83…](https://www.okx.com/web3/explorer/xlayer-test/tx/0xeed69d836bd6571901d00672934a4f492a2f0e1d447f045a081a242a75e3a6e9) |
 
 Each verdict report (per-item evidence) is stored in the contract (`getReport`) and emitted in `VerdictSubmitted`; rejections emit
 `DeliveryRejected`. The signer is `0xD1aD181910052F90aFfbD0DBDc7F24F405fE604e`, the contract's immutable `verifier`.
@@ -93,3 +107,4 @@ gig #5 is the X-link test that paid 50% and triggered the rule change). Both rem
   - Live on Vercel.
   - Payout circuit taped out on TapeOut (X Layer mainnet): circuit 5.2.461.
   - Rule change after the owner's X-link test: complete job, complete pay; AI watches videos; contract redeployed to 0x6c53…8dd4; demo gigs #1 (video) and #2 (landing) paid 100% after rejected attempts.
+  - Large videos: up to 200 MB via Gemini's File API; 30.7 MB test video verified on the live site (gig #5 paid 100%, gig #4 correctly rejected).
