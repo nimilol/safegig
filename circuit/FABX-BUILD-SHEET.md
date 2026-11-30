@@ -1,9 +1,12 @@
 # Tape out the SafeGig payout circuit on TapeOut (X Layer)
 
 **What it is:** 8 checklist pass bits in → payout in basis points out (`items passed × 1250`, 0–10000).
-**File to import:** `circuit/safegig-payout.blif`, also downloadable from the live site:
-https://safegig-nimilols-projects.vercel.app/circuit/safegig-payout.blif
-**Verified:** all 256 inputs. `npx tsx circuit/simulate-blif.ts` parses the BLIF file itself, and `circuit/verification-table.csv` holds the table.
+**File to open (recommended):** `circuit/safegig-payout.tapeout.json`, the canvas's native design file. Open it with **Open design file…**. It places exactly
+208 NAND, so the tape-out burns **236 NAND** (208 + 2 output buffers × 14 outputs). Download:
+https://safegig-nimilols-projects.vercel.app/circuit/safegig-payout.tapeout.json
+(The BLIF file `safegig-payout.blif` also works through **Import BLIF netlist…**, but the importer rebuilds each NAND from AND/OR/NOT pieces,
+so it burns about 652 NAND. Same truth table, more gates.)
+**Verified:** all 256 inputs. `npx tsx circuit/simulate-canvas.ts` checks the design file and `npx tsx circuit/simulate-blif.ts` the BLIF file, and `circuit/verification-table.csv` holds the table.
 
 ## What you need to know first (from TapeOut's own sources, checked 30 Nov 2026)
 - **A transistor is a token.** Each NAND gate is one "transistor", an ERC-1155 token minted on a *processor*.
@@ -24,12 +27,9 @@ https://safegig-nimilols-projects.vercel.app/circuit/safegig-payout.blif
    **250 transistors**: the circuit burns about 237 (208 NAND + 1 buffer + 2 output buffers per output pin, as the importer reports).
    Note the processor's name and address.
    **(check on screen: the processor list and mint button.)**
-3. **Canvas:** open the processor canvas (画布), then use **Import BLIF / 导入 BLIF 网表** and choose `safegig-payout.blif`.
-4. **Check the import preview before you confirm:**
-   - Pins: 8 inputs (x0–x7), 14 outputs (q0–q13).
-   - "Gates in the netlist": about 209.
-   - "Transistors actually burned": about 237 (the preview gives the exact number; that's what you need to hold).
-   - Then press **Import to canvas / 导入到画布**. This replaces whatever is on the canvas.
+3. **Canvas:** open the canvas, then use **Open design file…** and choose `safegig-payout.tapeout.json`.
+4. **Check the right-hand panel:** Input pin 8, Output pin 14, Timing unit 0, **Number of doors 208**, "Will be consumed" **236 NAND**,
+   and "Self-test passed, tape-out possible".
 5. **Test it in the browser simulator** (free). Set the inputs and read q13…q0 as binary:
 
    | x7..x0 | items passed | expected payout (bps) | q13..q0 |

@@ -7,7 +7,8 @@
 - Verified: **256 / 256 input combinations** match the rule, plus the latch hold test.
   Run `npx tsx circuit/build.ts && npx tsx circuit/simulate.ts`. Table: `circuit/verification-table.csv`
 - Build sheet for the TapeOut canvas: `circuit/FABX-BUILD-SHEET.md`
-- **Tape-out file:** `circuit/safegig-payout.blif` (BLIF import, combinational, 208 NAND; ~237 transistors burned incl. output buffers).
+- **Tape-out file (recommended):** `circuit/safegig-payout.tapeout.json` (canvas design file, 208 NAND, burns 236; verified 256/256 by `circuit/simulate-canvas.ts`).
+- Alternative: `circuit/safegig-payout.blif` (BLIF import; the importer rebuilds each NAND from AND/OR/NOT, so it burns ~652).
   Verified 256/256 by `npx tsx circuit/simulate-blif.ts`, which parses the BLIF itself. Also served at /circuit/safegig-payout.blif on the live site.
 - How TapeOut works (https://tapeout.net/TapeOut-Protocol.pdf): each NAND = one ERC-1155 "transistor" token; tape-out burns
   them and mints the circuit as an ERC-721 NFT on a processor. Evaluation is a free read-only call. X Layer = mainnet 196.
