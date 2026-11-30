@@ -1,11 +1,22 @@
-# Payout circuit — spec
+# Payout circuit — spec and status
 
-- Inputs: 8 bits, one per checklist item (1 = pass, 0 = fail)
-- Output: payout in basis points, 0-10000
-- v1 rule: payout = (count of 1 bits / 8) * 10000
-  (equal weight per item — honest and explainable)
-- Build on: FabX / tapeout.net canvas, NAND + LATCH
-- Verify: all 256 input combinations before taping out
-- Record here: circuit ID, processor, contract address,
-  explorer / TapeKit link, verification table
-- Status: [NOT STARTED — TO CONFIRM]
+- Inputs: 8 bits, one per checklist item (1 = pass, 0 = fail), plus `en` (latch enable)
+- Output: payout in basis points, 0–10000, as 14 latched bits
+- v1 rule: payout = (count of 1 bits / 8) × 10000 = popcount × 1250 (equal weight per item)
+- Built from: NAND + LATCH only, 208 × NAND and 14 × LATCH (`circuit/popcount8-payout.json`)
+- Verified: **256 / 256 input combinations** match the rule, plus the latch hold test.
+  Run `npx tsx circuit/build.ts && npx tsx circuit/simulate.ts`. Table: `circuit/verification-table.csv`
+- Build sheet for the FabX canvas: `circuit/FABX-BUILD-SHEET.md`
+
+## Status: NETLIST VERIFIED OFFLINE, TAPE-OUT PENDING (user taping out on FabX)
+- Circuit ID (token.processor): **TO CONFIRM — not issued yet**
+- Processor contract: **TO CONFIRM**
+- Explorer / TapeKit link: **TO CONFIRM**
+
+## Fallback in use (documented, per INTEGRATION.md)
+SafeGigEscrow computes the identical rule onchain, in `computeScore(passMask, itemCount)`, from the
+verifier-signed pass bits, and rejects any verdict whose score doesn't match. For 8-item gigs it has the same truth table
+as this circuit. The contract test "computeScore matches popcount*10000/8 for all 256 inputs" checks that.
+For checklists with fewer than 8 items, the contract uses popcount × 10000 / itemCount. The v1 circuit only covers
+the 8-item case.
+The escrow does NOT call the circuit onchain: no circuit/processor ABI exists in docs/tapeout/, and none is invented.
