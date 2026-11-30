@@ -8,12 +8,14 @@ export type Delivery = {
   note: string; // what was read, or why it could not be read
   text?: string; // extracted text (capped)
   image?: { mime: string; base64: string };
-  video?: { mime: string; base64: string; durationSec: number | null }; // durationSec measured from the file itself
+  // Small videos go inline (base64); large ones (> MAX_INLINE_VIDEO) are uploaded to Gemini's File API from `buffer`.
+  video?: { mime: string; base64?: string; buffer?: Buffer; bytes: number; durationSec: number | null; large: boolean };
   meta: Record<string, string | number>;
 };
 
 const MAX_BYTES = 4_000_000;
-const MAX_VIDEO_BYTES = 18_000_000; // inline limit for the model request
+export const MAX_INLINE_VIDEO = 18_000_000; // inline limit for one model request
+const MAX_VIDEO_BYTES = 200_000_000; // larger videos go through Gemini's File API (2 GB limit); 200 MB keeps the download sane
 
 const REUPLOAD_HELP =
   "Upload the file to Google Drive (set sharing to 'Anyone with the link') or use a direct .mp4 link, then resubmit.";
@@ -26,7 +28,8 @@ function directLink(url: URL): URL {
   const h = url.hostname.toLowerCase();
   if (h === "drive.google.com") {
     const id = url.pathname.match(/\/file\/d\/([\w-]+)/)?.[1] || url.searchParams.get("id");
-    if (id) return new URL(`https://drive.google.com/uc?export=download&id=${id}`);
+    // usercontent + confirm=t skips Drive's "can't scan for viruses" page on larger files
+    if (id) return new URL(`https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t`);
   }
   if (h.endsWith("dropbox.com")) {
     const u = new URL(url.toString());
@@ -166,11 +169,13 @@ export async function fetchDelivery(rawUrl: string): Promise<Delivery> {
       return {
         readable: true, kind: "video", url: rawUrl,
         note: `Watched video file (${mime}, ${(buf.length / 1e6).toFixed(1)} MB${durationSec != null ? `, ${durationSec.toFixed(1)} s long` : ""})`,
-        video: { mime, base64: buf.toString("base64"), durationSec },
+        video: buf.length > MAX_INLINE_VIDEO
+          ? { mime, buffer: buf, bytes: buf.length, durationSec, large: true }
+          : { mime, base64: buf.toString("base64"), bytes: buf.length, durationSec, large: false },
         meta,
       };
     }
-    if (url.hostname === "drive.google.com" && (mime === "text/html" || mime === "")) {
+    if (/(^|\.)drive(\.usercontent)?\.google\.com$/.test(url.hostname) && (mime === "text/html" || mime === "")) {
       return { readable: false, kind: "error", url: rawUrl,
         note: `Google Drive did not return the file. It is probably not shared publicly, or it is too large for a direct download. ${REUPLOAD_HELP}`, meta };
     }

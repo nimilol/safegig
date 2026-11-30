@@ -3,7 +3,7 @@ import { recheckGig, VerifyError } from "@/lib/verifier/core";
 import { verifierEnv } from "@/lib/verifier/env";
 
 export const runtime = "nodejs";
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 // POST { gigId, reasons: string[] } — final re-check of ONLY the disputed items.
 // Each reason must hash to a reasonHash recorded onchain by dispute().

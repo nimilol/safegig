@@ -130,7 +130,7 @@ export function GigActions({ gig, checklist, role, onDone }: Props) {
       <div key="deliver" className="space-y-2">
         <label className="label" htmlFor="durl">Delivery link (public)</label>
         <input id="durl" className="input" placeholder="https://… (Google Drive, .mp4, page, repo, image)" value={deliveryUrl} onChange={(e) => setDeliveryUrl(e.target.value)} />
-        <p className="text-xs text-muted">The AI must be able to open and watch the work itself. For videos use <span className="text-ink">Google Drive (sharing: "Anyone with the link")</span> or a direct <span className="text-ink">.mp4</span> link (max ~18 MB). Links to X, Instagram, TikTok, Facebook or YouTube can&apos;t be opened by the AI and will not be paid.</p>
+        <p className="text-xs text-muted">The AI must be able to open and watch the work itself. For videos use <span className="text-ink">Google Drive (sharing: "Anyone with the link")</span> or a direct <span className="text-ink">.mp4</span> link (up to 200 MB). Links to X, Instagram, TikTok, Facebook or YouTube can&apos;t be opened by the AI and will not be paid.</p>
         {walledHint && <p className="text-xs font-semibold text-vermillion">{walledHint} blocks automated access. The AI won&apos;t be able to watch this, so nothing would be paid. Use Google Drive or a direct .mp4 link instead.</p>}
         <label className="label" htmlFor="dnote">Short note (optional)</label>
         <input id="dnote" className="input" maxLength={200} value={deliveryNote} onChange={(e) => setDeliveryNote(e.target.value)} />

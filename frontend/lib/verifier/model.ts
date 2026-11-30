@@ -55,6 +55,11 @@ export async function askModel(input: AskInput): Promise<{ items: VerdictItem[];
     task += `\nReturn one result for every checklist item 1..${checklist.length}.`;
   }
 
+  // Large videos (> 18 MB) can't go inline: upload them to Gemini's File API and use the native endpoint.
+  if (delivery.video?.large && delivery.video.buffer) {
+    return askNativeWithFile(models, key, task, delivery.video.buffer, delivery.video.mime);
+  }
+
   const userContent: any[] = [{ type: "text", text: task }];
   if (delivery.image) userContent.push({ type: "image_url", image_url: { url: `data:${delivery.image.mime};base64,${delivery.image.base64}` } });
   // Gemini's OpenAI-compatible endpoint accepts video as a data URL (verified with a test clip).
@@ -63,9 +68,9 @@ export async function askModel(input: AskInput): Promise<{ items: VerdictItem[];
   let lastErr = "";
   const started = Date.now();
   for (const model of models) {
-    if (Date.now() - started > 45_000) break; // stay inside a 60s serverless budget
+    if (Date.now() - started > (delivery.video ? 150_000 : 45_000)) break; // stay inside the serverless budget
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 15_000);
+    const timer = setTimeout(() => ctrl.abort(), delivery.video ? 60_000 : 15_000);
     let res: Response;
     try {
       res = await fetch(ENDPOINT, {
@@ -103,4 +108,78 @@ export async function askModel(input: AskInput): Promise<{ items: VerdictItem[];
     }
   }
   throw new Error(lastErr || "Verifier model failed");
+}
+
+// ---------------------------------------------------------------- Gemini File API (large videos)
+const API = "https://generativelanguage.googleapis.com";
+
+function parseVerdict(text: string) {
+  const json = JSON.parse(text.replace(/^```(?:json)?|```$/g, "").trim());
+  return { items: Array.isArray(json.items) ? json.items : [], summary: String(json.summary ?? "") };
+}
+
+/** Resumable upload -> wait until ACTIVE -> generateContent with file_data -> delete the file. */
+async function askNativeWithFile(models: string[], key: string, task: string, buf: Buffer, mime: string) {
+  const headers = { "x-goog-api-key": key };
+  // 1. start a resumable upload
+  const start = await fetch(`${API}/upload/v1beta/files`, {
+    method: "POST",
+    headers: {
+      ...headers,
+      "X-Goog-Upload-Protocol": "resumable",
+      "X-Goog-Upload-Command": "start",
+      "X-Goog-Upload-Header-Content-Length": String(buf.length),
+      "X-Goog-Upload-Header-Content-Type": mime,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({ file: { display_name: `safegig-delivery-${Date.now()}` } }),
+  });
+  const uploadUrl = start.headers.get("x-goog-upload-url");
+  if (!start.ok || !uploadUrl) throw new Error(`Gemini file upload could not start (HTTP ${start.status}): ${(await start.text()).slice(0, 200)}`);
+  // 2. send the bytes and finalize
+  const up = await fetch(uploadUrl, {
+    method: "POST",
+    headers: { "X-Goog-Upload-Offset": "0", "X-Goog-Upload-Command": "upload, finalize", "content-length": String(buf.length) },
+    body: new Uint8Array(buf),
+  });
+  if (!up.ok) throw new Error(`Gemini file upload failed (HTTP ${up.status}): ${(await up.text()).slice(0, 200)}`);
+  let file: any = (await up.json()).file;
+  // 3. wait for Google to finish processing the video
+  const t0 = Date.now();
+  while (file?.state === "PROCESSING" && Date.now() - t0 < 120_000) {
+    await new Promise((r) => setTimeout(r, 3000));
+    const r = await fetch(`${API}/v1beta/${file.name}`, { headers });
+    if (r.ok) file = await r.json();
+  }
+  if (file?.state !== "ACTIVE") throw new Error(`Gemini could not process the video (state ${file?.state ?? "unknown"})`);
+
+  try {
+    let lastErr = "";
+    for (const model of models) {
+      const res = await fetch(`${API}/v1beta/models/${model}:generateContent`, {
+        method: "POST",
+        headers: { ...headers, "content-type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: VERIFIER_RULES }] },
+          contents: [{ role: "user", parts: [{ file_data: { mime_type: file.mimeType || mime, file_uri: file.uri } }, { text: task }] }],
+          generationConfig: { temperature: 0, responseMimeType: "application/json" },
+        }),
+      });
+      if (!res.ok) {
+        lastErr = `${model}: Gemini HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`;
+        if (res.status === 404 || res.status === 429 || res.status >= 500) continue;
+        throw new Error(lastErr);
+      }
+      const data: any = await res.json();
+      const text: string = (data.candidates?.[0]?.content?.parts ?? []).map((p: any) => p.text ?? "").join("");
+      try {
+        return { ...parseVerdict(text), model: `${model} (File API)` };
+      } catch {
+        lastErr = `${model} returned non-JSON: ${text.slice(0, 200)}`;
+      }
+    }
+    throw new Error(lastErr || "Verifier model failed");
+  } finally {
+    fetch(`${API}/v1beta/${file.name}`, { method: "DELETE", headers }).catch(() => {});
+  }
 }

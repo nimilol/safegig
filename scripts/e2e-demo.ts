@@ -93,7 +93,15 @@ async function main() {
     await send(`submitDelivery #${n + 1}`, workerW.writeContract({ address: escrow, abi: escrowAbi, functionName: "submitDelivery", args: [gigId, deliveryHash, deliveryUrl], chain }));
     await waitState(gigId, 4);
     console.log(`\n… AI verifier checking delivery #${n + 1}: ${deliveryUrl}`);
-    v = await verifyGig({ chain, escrow, verifierKey: process.env.VERIFIER_KEY as Hex }, gigId, { submit: true });
+    if (process.env.VERIFY_VIA_SITE === "1") {
+      // use the live site's verifier (needed for the Gemini File API path, which requires the real key on the server)
+      const r = await fetch(`${SITE}/api/verify`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ gigId: gigId.toString() }) });
+      const j: any = await r.json();
+      if (!r.ok) throw new Error(`site verifier: ${j.error}`);
+      v = j;
+    } else {
+      v = await verifyGig({ chain, escrow, verifierKey: process.env.VERIFIER_KEY as Hex }, gigId, { submit: true });
+    }
     for (const it of v.verdict.items) console.log(`   ${it.pass ? "✓" : "✗"} ${it.item}. ${it.evidence}`);
     console.log(`   ${v.verdict.summary}  (model ${v.receipt.request.model})`);
     if (v.submittedTx) {

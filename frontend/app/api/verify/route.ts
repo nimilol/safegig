@@ -3,7 +3,7 @@ import { verifyGig, VerifyError } from "@/lib/verifier/core";
 import { verifierEnv } from "@/lib/verifier/env";
 
 export const runtime = "nodejs";
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 // POST { gigId } — reads checklist + delivery from chain, asks the AI, signs, and relays the verdict onchain.
 export async function POST(req: Request) {
