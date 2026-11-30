@@ -5,7 +5,6 @@
 // Receipt shape follows the TapeAPI TAPI-21 *pattern* (who / what request / what result);
 // this is NOT a TapeAPI integration — see docs/tapeout/TAPEAPI.md.
 import {
-  parseAbiItem,
   createPublicClient,
   createWalletClient,
   http,
@@ -18,7 +17,7 @@ import {
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { escrowAbi } from "../abi";
-import { computeScore, getLogsChunked, readGig, readLatestReport, readMeta, type OnchainGig, type VerdictItem, type VerdictReport } from "../gigs";
+import { computeScore, readGig, readLatestReport, readMeta, type OnchainGig, type VerdictItem, type VerdictReport } from "../gigs";
 import { fetchDelivery, type Delivery } from "./delivery";
 import { askModel } from "./model";
 
@@ -27,7 +26,6 @@ export type VerifierEnv = {
   escrow: Address;
   verifierKey: Hex;
   rpcUrl?: string;
-  fromBlock: bigint; // escrow deploy block (log scans start here)
 };
 
 export type SignedVerdict = {
@@ -48,7 +46,6 @@ export type SignedVerdict = {
   submittedTx?: Hex;
 };
 
-const disputeEvent = parseAbiItem("event DisputeRaised(uint256 indexed gigId, address indexed by, uint8 itemIndex, bytes32 reasonHash)");
 
 export const VERDICT_TYPES = {
   Verdict: [
@@ -75,11 +72,16 @@ function clients(env: VerifierEnv) {
   return { publicClient, wallet, account };
 }
 
-async function loadContext(env: VerifierEnv, gigId: bigint) {
+async function loadContext(env: VerifierEnv, gigId: bigint, expectState?: number) {
   const { publicClient } = clients(env);
-  const gig = await readGig(publicClient, gigId, env.escrow);
+  // Public RPCs are load-balanced and can lag a block behind a fresh write: retry briefly.
+  let gig = await readGig(publicClient, gigId, env.escrow);
+  for (let i = 0; i < 6 && expectState !== undefined && gig?.state !== expectState; i++) {
+    await new Promise((r) => setTimeout(r, 2000));
+    gig = await readGig(publicClient, gigId, env.escrow);
+  }
   if (!gig) throw new VerifyError(`Gig ${gigId} not found onchain`, 404);
-  const metaLog = await readMeta(publicClient, gigId, env.escrow, env.fromBlock);
+  const metaLog = await readMeta(publicClient, gigId, env.escrow);
   if (!metaLog?.meta) throw new VerifyError("Gig metadata (checklist) not found onchain", 404);
   if (keccak256(toHex(metaLog.raw)) !== gig.checklistHash) throw new VerifyError("Checklist hash mismatch", 409);
   const checklist = metaLog.meta.checklist.slice(0, gig.itemCount);
@@ -135,7 +137,7 @@ async function sign(env: VerifierEnv, gig: OnchainGig, f: ReturnType<typeof fina
 
 /** Initial verdict for a Delivered gig. */
 export async function verifyGig(env: VerifierEnv, gigId: bigint, opts: { submit?: boolean } = {}): Promise<SignedVerdict> {
-  const { gig, checklist, meta } = await loadContext(env, gigId);
+  const { gig, checklist, meta } = await loadContext(env, gigId, 4);
   if (gig.state !== 4) throw new VerifyError("Gig is not in Delivered state", 409);
 
   const delivery = await fetchDelivery(gig.deliveryURI);
@@ -154,16 +156,14 @@ export async function recheckGig(
   reasons: string[],
   opts: { submit?: boolean } = {},
 ): Promise<SignedVerdict> {
-  const { publicClient, gig, checklist, meta } = await loadContext(env, gigId);
+  const { publicClient, gig, checklist, meta } = await loadContext(env, gigId, 6);
   if (gig.state !== 6) throw new VerifyError("Gig is not in Disputed state", 409);
-  const prior = await readLatestReport(publicClient, gigId, env.escrow, env.fromBlock);
+  const prior = await readLatestReport(publicClient, gigId, env.escrow);
   if (!prior?.report) throw new VerifyError("Original verdict report not found onchain", 404);
 
   // Only reasons whose keccak256 matches a DisputeRaised.reasonHash for this gig are used.
-  const disputeLogs = await getLogsChunked(publicClient, (fromBlock, toBlock) =>
-    publicClient.getLogs({ address: env.escrow, event: disputeEvent, args: { gigId }, fromBlock, toBlock }), env.fromBlock,
-  );
-  const onchainHashes = new Set(disputeLogs.map((l) => String(l.args.reasonHash).toLowerCase()));
+  const reasonHashes = (await publicClient.readContract({ address: env.escrow, abi: escrowAbi, functionName: "getDisputeReasons", args: [gigId] })) as Hex[];
+  const onchainHashes = new Set(reasonHashes.map((h) => h.toLowerCase()));
   const accepted = reasons.filter((r) => onchainHashes.has(keccak256(toHex(r)).toLowerCase()));
   if (!accepted.length) throw new VerifyError("No dispute reason matches an onchain reasonHash for this gig", 400);
   const evidence = accepted.join("\n---\n");

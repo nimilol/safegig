@@ -346,3 +346,28 @@ describe("SafeGigEscrow verdict report", () => {
     expect(logs[0].args.report).to.equal(report);
   });
 });
+
+describe("SafeGigEscrow stored records (no log scans needed)", () => {
+  it("stores metadata, latest report and dispute reason hashes", async () => {
+    const f = await loadFixture(deploy);
+    const gigId = await toVerified(f, 0b00111111);
+    expect(await f.escrow.read.getMetadata([gigId])).to.equal(metadata);
+    expect(await f.escrow.read.getReport([gigId])).to.equal(report);
+    const r1 = keccak256(toHex("reason one"));
+    await f.escrow.write.dispute([gigId, 6, r1], { account: f.worker.account });
+    expect(await f.escrow.read.getDisputeReasons([gigId])).to.deep.equal([r1]);
+    const finalReport = JSON.stringify({ final: true, items: "re-checked" });
+    const finalHash = keccak256(toHex(finalReport));
+    const sigFinal = await verifierAccount.signTypedData({
+      domain: { name: "SafeGig", version: "1", chainId: f.chainId, verifyingContract: f.escrow.address },
+      types: { Verdict: [
+        { name: "gigId", type: "uint256" }, { name: "deliveryHash", type: "bytes32" }, { name: "scoreBps", type: "uint16" },
+        { name: "passMask", type: "uint8" }, { name: "itemResultsHash", type: "bytes32" }, { name: "isFinal", type: "bool" },
+      ] },
+      primaryType: "Verdict",
+      message: { gigId, deliveryHash, scoreBps: 8750, passMask: 0b01111111, itemResultsHash: finalHash, isFinal: true },
+    });
+    await f.escrow.write.submitFinalVerdict([gigId, 8750, 0b01111111, finalHash, sigFinal, finalReport]);
+    expect(await f.escrow.read.getReport([gigId])).to.equal(finalReport);
+  });
+});

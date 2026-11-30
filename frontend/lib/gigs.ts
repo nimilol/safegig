@@ -1,7 +1,7 @@
 // Read gigs straight from X Layer: contract storage (getGig) + event logs. No database.
 import { parseAbiItem, type Address, type PublicClient } from "viem";
 import { escrowAbi } from "./abi";
-import { DEPLOY_BLOCK, ESCROW_ADDRESS } from "./config";
+import { ESCROW_ADDRESS } from "./config";
 
 export type GigMeta = { title: string; description: string; checklist: string[]; createdBy?: string };
 export type OnchainGig = {
@@ -35,23 +35,6 @@ export type VerdictReport = {
   recheckedItems?: number[];
   disputeReasons?: string[];
 };
-
-const LOG_CHUNK = 5_000n;
-
-/** getLogs in chunks from the deploy block (public RPCs cap the block range). */
-export async function getLogsChunked<T>(
-  client: PublicClient,
-  fetcher: (fromBlock: bigint, toBlock: bigint) => Promise<T[]>,
-  fromBlock: bigint = DEPLOY_BLOCK,
-): Promise<T[]> {
-  const latest = await client.getBlockNumber();
-  const out: T[] = [];
-  for (let start = fromBlock; start <= latest; start += LOG_CHUNK) {
-    const end = start + LOG_CHUNK - 1n > latest ? latest : start + LOG_CHUNK - 1n;
-    out.push(...(await fetcher(start, end)));
-  }
-  return out;
-}
 
 export function parseMeta(json: string | undefined): GigMeta | null {
   if (!json) return null;
@@ -98,52 +81,51 @@ export async function readGig(client: PublicClient, id: bigint, escrow: Address 
   };
 }
 
-const metaEvent = parseAbiItem("event GigMetadata(uint256 indexed gigId, string metadata)");
+// Records are read with view calls (getMetadata / getReport), not event scans:
+// the X Layer testnet RPC caps eth_getLogs at 100 blocks per request.
+export async function readMeta(client: PublicClient, id: bigint, escrow: Address = ESCROW_ADDRESS) {
+  const raw = (await client.readContract({ address: escrow, abi: escrowAbi, functionName: "getMetadata", args: [id] })) as string;
+  return raw ? { meta: parseMeta(raw), raw } : null;
+}
+
+/** Latest verifier report stored onchain for this gig (the final re-check overwrites the first verdict). */
+export async function readLatestReport(client: PublicClient, id: bigint, escrow: Address = ESCROW_ADDRESS, isFinal = false) {
+  const raw = (await client.readContract({ address: escrow, abi: escrowAbi, functionName: "getReport", args: [id] })) as string;
+  if (!raw) return null;
+  return { report: parseReport(raw), raw, isFinal };
+}
+
 const verdictEvent = parseAbiItem(
   "event VerdictSubmitted(uint256 indexed gigId, uint16 scoreBps, uint8 passMask, bytes32 itemResultsHash, bool isFinal, string report)",
 );
 
-export async function readAllMeta(client: PublicClient, escrow: Address = ESCROW_ADDRESS, from: bigint = DEPLOY_BLOCK) {
-  const logs = await getLogsChunked(client, (fromBlock, toBlock) =>
-    client.getLogs({ address: escrow, event: metaEvent, fromBlock, toBlock }), from,
-  );
-  const map = new Map<string, GigMeta | null>();
-  for (const l of logs) map.set(String(l.args.gigId), parseMeta(l.args.metadata));
-  return map;
+/** Best effort: find the verdict tx near the verdict timestamp with a few 100-block log queries. */
+export async function findVerdictTx(client: PublicClient, id: bigint, verdictAt: bigint, escrow: Address = ESCROW_ADDRESS) {
+  try {
+    const latest = await client.getBlock();
+    const ref = await client.getBlock({ blockNumber: latest.number > 2000n ? latest.number - 2000n : 0n });
+    const span = Number(latest.timestamp - ref.timestamp) || 1;
+    const perSec = Number(latest.number - ref.number) / span;
+    const est = latest.number - BigInt(Math.round(Number(latest.timestamp - verdictAt) * perSec));
+    for (const offset of [0n, -100n, 100n, -200n, 200n, -300n, 300n]) {
+      const from = est + offset - 50n;
+      const logs = await client.getLogs({ address: escrow, event: verdictEvent, args: { gigId: id }, fromBlock: from < 0n ? 0n : from, toBlock: from + 99n });
+      if (logs.length) return logs[logs.length - 1].transactionHash;
+    }
+  } catch { /* link is optional */ }
+  return undefined;
 }
 
-export async function readMeta(client: PublicClient, id: bigint, escrow: Address = ESCROW_ADDRESS, from: bigint = DEPLOY_BLOCK) {
-  const logs = await getLogsChunked(client, (fromBlock, toBlock) =>
-    client.getLogs({ address: escrow, event: metaEvent, args: { gigId: id }, fromBlock, toBlock }), from,
-  );
-  return logs.length ? { meta: parseMeta(logs[0].args.metadata), raw: logs[0].args.metadata as string } : null;
-}
-
-/** Latest verdict report emitted onchain for this gig (final re-check wins). */
-export async function readLatestReport(client: PublicClient, id: bigint, escrow: Address = ESCROW_ADDRESS, from: bigint = DEPLOY_BLOCK) {
-  const logs = await getLogsChunked(client, (fromBlock, toBlock) =>
-    client.getLogs({ address: escrow, event: verdictEvent, args: { gigId: id }, fromBlock, toBlock }), from,
-  );
-  if (!logs.length) return null;
-  const last = logs[logs.length - 1];
-  return {
-    report: parseReport(last.args.report),
-    raw: last.args.report as string,
-    isFinal: last.args.isFinal as boolean,
-    txHash: last.transactionHash,
-    all: logs.map((l) => ({ report: parseReport(l.args.report), isFinal: l.args.isFinal as boolean, txHash: l.transactionHash })),
-  };
-}
-
-export async function readAllGigs(client: PublicClient, escrow: Address = ESCROW_ADDRESS, from: bigint = DEPLOY_BLOCK) {
+export async function readAllGigs(client: PublicClient, escrow: Address = ESCROW_ADDRESS) {
   const count = (await client.readContract({ address: escrow, abi: escrowAbi, functionName: "gigCount" })) as bigint;
-  const metas = await readAllMeta(client, escrow, from);
   const ids = Array.from({ length: Number(count) }, (_, i) => BigInt(i + 1));
-  const gigs = await Promise.all(ids.map((id) => readGig(client, id, escrow)));
-  return gigs
-    .filter((g): g is OnchainGig => !!g)
-    .map((g) => ({ gig: g, meta: metas.get(String(g.id)) ?? null }))
-    .reverse();
+  const rows = await Promise.all(
+    ids.map(async (id) => {
+      const [gig, meta] = await Promise.all([readGig(client, id, escrow), readMeta(client, id, escrow)]);
+      return gig ? { gig, meta: meta?.meta ?? null } : null;
+    }),
+  );
+  return rows.filter((r): r is { gig: OnchainGig; meta: GigMeta | null } => !!r).reverse();
 }
 
 export function popcount(n: number) {

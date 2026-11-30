@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import { usePublicClient, useWriteContract } from "wagmi";
 import type { Hex, PublicClient } from "viem";
 import { activeChain, ESCROW_ADDRESS, TOKEN_ADDRESS, isConfigured, explorerTx } from "./config";
-import { readAllGigs, readGig, readLatestReport, readMeta } from "./gigs";
+import { findVerdictTx, readAllGigs, readGig, readLatestReport, readMeta } from "./gigs";
 import { tokenAbi } from "./abi";
 import { errMsg } from "./format";
 
@@ -29,11 +29,21 @@ export function useGig(id: bigint | null) {
       if (!gig) return null;
       const [meta, verdict, locked] = await Promise.all([
         readMeta(client!, id!),
-        gig.state >= 5 ? readLatestReport(client!, id!) : Promise.resolve(null),
+        gig.verdictAt > 0n ? readLatestReport(client!, id!, ESCROW_ADDRESS, gig.finalized) : Promise.resolve(null),
         client!.readContract({ address: TOKEN_ADDRESS, abi: tokenAbi, functionName: "balanceOf", args: [ESCROW_ADDRESS] }) as Promise<bigint>,
       ]);
       return { gig, meta: meta?.meta ?? null, verdict, escrowBalance: locked };
     },
+  });
+}
+
+export function useVerdictTx(id: bigint | null, verdictAt: bigint | undefined) {
+  const client = usePublicClient({ chainId: activeChain.id }) as PublicClient | undefined;
+  return useQuery({
+    queryKey: ["verdictTx", ESCROW_ADDRESS, id?.toString(), verdictAt?.toString()],
+    enabled: !!client && isConfigured && id !== null && !!verdictAt,
+    staleTime: Infinity,
+    queryFn: async () => (await findVerdictTx(client!, id!, verdictAt!)) ?? null,
   });
 }
 

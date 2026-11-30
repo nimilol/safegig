@@ -74,6 +74,11 @@ contract SafeGigEscrow is ReentrancyGuard, EIP712 {
     address public immutable verifier;
     uint256 public gigCount;
     mapping(uint256 => Gig) private _gigs;
+    /// @dev Stored as well as emitted: public RPCs (X Layer testnet: 100-block getLogs cap) make
+    ///      event scans impractical, so the UI and verifier read these with plain view calls.
+    mapping(uint256 => string) private _metadata; // agreed terms + checklist JSON
+    mapping(uint256 => string) private _report; // latest verifier report JSON
+    mapping(uint256 => bytes32[]) private _disputeReasons; // reasonHash per dispute() call
 
     // ------------------------------------------------------------------ events
     event GigCreated(
@@ -122,6 +127,18 @@ contract SafeGigEscrow is ReentrancyGuard, EIP712 {
     // ------------------------------------------------------------------ views
     function getGig(uint256 gigId) external view returns (Gig memory) {
         return _gigs[gigId];
+    }
+
+    function getMetadata(uint256 gigId) external view returns (string memory) {
+        return _metadata[gigId];
+    }
+
+    function getReport(uint256 gigId) external view returns (string memory) {
+        return _report[gigId];
+    }
+
+    function getDisputeReasons(uint256 gigId) external view returns (bytes32[] memory) {
+        return _disputeReasons[gigId];
     }
 
     /// @notice The deterministic payout rule. Same truth table as the payout circuit.
@@ -176,6 +193,7 @@ contract SafeGigEscrow is ReentrancyGuard, EIP712 {
         g.itemCount = itemCount;
         g.checklistHash = checklistHash;
         g.state = State.Created;
+        _metadata[gigId] = metadata;
 
         emit GigCreated(gigId, msg.sender, worker, price, deadline, checklistHash, itemCount);
         emit GigMetadata(gigId, metadata);
@@ -251,6 +269,7 @@ contract SafeGigEscrow is ReentrancyGuard, EIP712 {
         g.itemResultsHash = itemResultsHash;
         g.verdictAt = uint64(block.timestamp);
         g.state = State.Verified;
+        _report[gigId] = report;
         emit VerdictSubmitted(gigId, scoreBps, passMask, itemResultsHash, false, report);
     }
 
@@ -263,6 +282,7 @@ contract SafeGigEscrow is ReentrancyGuard, EIP712 {
         if (block.timestamp >= g.verdictAt + DISPUTE_WINDOW) revert TooLate();
         if (itemIndex >= g.itemCount || reasonHash == bytes32(0)) revert InvalidParams();
         g.disputeMask |= uint8(1 << itemIndex);
+        _disputeReasons[gigId].push(reasonHash);
         if (g.state == State.Verified) {
             g.state = State.Disputed;
             g.disputedAt = uint64(block.timestamp);
@@ -288,6 +308,7 @@ contract SafeGigEscrow is ReentrancyGuard, EIP712 {
         g.itemResultsHash = itemResultsHash;
         g.verdictAt = uint64(block.timestamp);
         g.finalized = true;
+        _report[gigId] = report;
         emit VerdictSubmitted(gigId, scoreBps, passMask, itemResultsHash, true, report);
         _settle(gigId, g);
     }

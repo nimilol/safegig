@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { config as loadEnv } from "dotenv";
 import {
-  createPublicClient, createWalletClient, http, keccak256, toHex, parseUnits, formatUnits,
+  createPublicClient, createWalletClient, http, keccak256, parseEventLogs, toHex, parseUnits, formatUnits,
   type Address, type Hex,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
@@ -45,6 +45,15 @@ async function send(step: string, p: Promise<Hex>) {
   console.log(`✔ ${step.padEnd(16)} ${link(hash)}`);
   return r;
 }
+/** Wait until a (possibly lagging) RPC node reflects the gig state we just wrote. */
+async function waitState(gigId: bigint, state: number) {
+  for (let i = 0; i < 15; i++) {
+    const g = (await pub.readContract({ address: escrow, abi: escrowAbi, functionName: "getGig", args: [gigId] })) as any;
+    if (Number(g.state) === state) return;
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+  throw new Error(`gig ${gigId} never reached state ${state}`);
+}
 const bal = async (a: Address) => (await pub.readContract({ address: token, abi: tokenAbi, functionName: "balanceOf", args: [a] })) as bigint;
 const fmt = (v: bigint) => formatUnits(v, 6);
 
@@ -76,25 +85,33 @@ async function main() {
 
   await send("approve", clientW.writeContract({ address: token, abi: tokenAbi, functionName: "approve", args: [escrow, price], chain }));
   const createR = await send("createGig", clientW.writeContract({ address: escrow, abi: escrowAbi, functionName: "createGig", args: [checklistHash, 8, price, deadline, workerAcc.address, metadata], chain }));
-  const gigId = (await pub.readContract({ address: escrow, abi: escrowAbi, functionName: "gigCount" })) as bigint;
+  // take the id from the receipt's GigCreated log (load-balanced RPCs can lag on a fresh read)
+  const created = parseEventLogs({ abi: escrowAbi, logs: createR.logs, eventName: "GigCreated" })[0] as any;
+  const gigId = created.args.gigId as bigint;
   console.log(`  gig #${gigId} (block ${createR.blockNumber})`);
   await send("fundGig", clientW.writeContract({ address: escrow, abi: escrowAbi, functionName: "fundGig", args: [gigId], chain }));
+  await waitState(gigId, 2);
   console.log(`  locked in escrow: ${fmt(await bal(escrow))} dUSD (contract balance)`);
   await send("acceptGig", workerW.writeContract({ address: escrow, abi: escrowAbi, functionName: "acceptGig", args: [gigId], chain }));
   const note = "Landing page is live at the link. Single HTML file.";
   const deliveryHash = keccak256(toHex(`${deliveryUrl}\n${note}`));
+  await waitState(gigId, 3);
   await send("submitDelivery", workerW.writeContract({ address: escrow, abi: escrowAbi, functionName: "submitDelivery", args: [gigId, deliveryHash, deliveryUrl], chain }));
 
+  await waitState(gigId, 4);
   console.log("\n… AI verifier checking the delivery against the checklist");
-  const v = await verifyGig({ chain, escrow, verifierKey: process.env.VERIFIER_KEY as Hex, fromBlock: BigInt(dep.deployBlock) }, gigId, { submit: true });
+  const v = await verifyGig({ chain, escrow, verifierKey: process.env.VERIFIER_KEY as Hex }, gigId, { submit: true });
   console.log(JSON.stringify(v.verdict, null, 2));
+  console.log(`model ${v.receipt.request.model}`);
   console.log(`signer ${v.receipt.signer}  signature ${v.signature.slice(0, 20)}…`);
   if (v.submittedTx) {
     proof.push({ step: "submitVerdict", tx: v.submittedTx, url: link(v.submittedTx) });
     console.log(`✔ ${"submitVerdict".padEnd(16)} ${link(v.submittedTx)}`);
   }
 
+  await waitState(gigId, 5);
   await send("approveRelease", clientW.writeContract({ address: escrow, abi: escrowAbi, functionName: "approveRelease", args: [gigId], chain }));
+  await waitState(gigId, v.scoreBps === 10000 ? 7 : v.scoreBps === 0 ? 9 : 8);
   const c1 = await bal(clientAcc.address), w1 = await bal(workerAcc.address);
   const workerGot = w1 - w0;
   const clientBack = price - (c0 - c1);

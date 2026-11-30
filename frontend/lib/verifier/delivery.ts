@@ -34,15 +34,24 @@ async function get(url: string, accept = "*/*") {
   }
 }
 
+function decodeEntities(t: string) {
+  return t.replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+}
+
+/** HTML -> readable text that keeps structure (headings, rows, list items, links), so the model sees sections. */
 function htmlToText(html: string) {
   const links = Array.from(html.matchAll(/<(?:a|img|video|source)\b[^>]*(?:href|src)=["']([^"']+)["']/gi)).map((m) => m[1]);
-  const text = html
-    .replace(/<script[\s\S]*?<\/script>/gi, " ")
-    .replace(/<style[\s\S]*?<\/style>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
-    .replace(/\s+/g, " ")
-    .trim();
+  let t = html
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/<(script|style|noscript)[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<title[^>]*>([\s\S]*?)<\/title>/gi, "\nPAGE TITLE: $1\n");
+  t = t.replace(/<h([1-6])[^>]*>([\s\S]*?)<\/h\1>/gi, (_m, l, inner) => `\n${"#".repeat(Number(l))} ${inner.replace(/<[^>]+>/g, " ").trim()}\n`);
+  t = t.replace(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, (_m, href, inner) => `${inner.replace(/<[^>]+>/g, " ").trim()} [link: ${href}]`);
+  t = t.replace(/<\/(td|th)>/gi, " | ").replace(/<(tr)[^>]*>/gi, "\n| ").replace(/<li[^>]*>/gi, "\n- ");
+  t = t.replace(/<(br|hr)\s*\/?>/gi, "\n").replace(/<\/(p|div|section|header|footer|article|main|nav|table|ul|ol|tr|h[1-6])>/gi, "\n");
+  t = t.replace(/<(section|header|footer|nav|main|article)\b[^>]*?(?:id=["']([^"']+)["'])?[^>]*>/gi, (_m, tag, id) => `\n[${tag}${id ? ` #${id}` : ""}]\n`);
+  t = decodeEntities(t.replace(/<[^>]+>/g, " "));
+  const text = t.split("\n").map((l) => l.replace(/[ \t]+/g, " ").trim()).filter(Boolean).join("\n");
   return { text, links: Array.from(new Set(links)).slice(0, 200) };
 }
 

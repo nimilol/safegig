@@ -5,7 +5,7 @@ import { keccak256, toHex, zeroAddress } from "viem";
 import { useAccount, useReadContract } from "wagmi";
 import { escrowAbi } from "@/lib/abi";
 import { activeChain, ESCROW_ADDRESS, explorerAddress, explorerTx, isConfigured, State } from "@/lib/config";
-import { useGig } from "@/lib/hooks";
+import { useGig, useVerdictTx } from "@/lib/hooks";
 import { fmtAmount, fmtTime, pct, relative, short } from "@/lib/format";
 import { StatusPill } from "@/components/StatusPill";
 import { Timeline } from "@/components/Timeline";
@@ -18,6 +18,7 @@ export default function GigPage() {
   const params = useParams<{ id: string }>();
   const id = /^\d+$/.test(params.id) ? BigInt(params.id) : null;
   const { data, isLoading, error, refetch } = useGig(id);
+  const { data: verdictTx } = useVerdictTx(id, data?.gig.verdictAt || undefined);
   const { address } = useAccount();
   const { data: verifier } = useReadContract({ address: ESCROW_ADDRESS, abi: escrowAbi, functionName: "verifier", chainId: activeChain.id, query: { enabled: isConfigured } });
 
@@ -155,7 +156,7 @@ export default function GigPage() {
                 <dt className="text-muted">Report hash</dt>
                 <dd className="break-all font-mono">{gig.itemResultsHash} {reportMatches ? <span className="font-sans font-semibold text-bottle">✓ matches the report onchain</span> : <span className="font-sans text-vermillion">mismatch</span>}</dd>
                 <dt className="text-muted">Verdict transaction</dt>
-                <dd><a className="font-mono text-bottle underline" href={explorerTx(verdict.txHash)} target="_blank" rel="noreferrer">{short(verdict.txHash)} ↗</a></dd>
+                <dd>{verdictTx ? <a className="font-mono text-bottle underline" href={explorerTx(verdictTx)} target="_blank" rel="noreferrer">{short(verdictTx)} ↗</a> : <span className="text-muted">stored in contract (getReport) · tx lookup unavailable</span>}</dd>
                 <dt className="text-muted">Payout rule</dt>
                 <dd>
                   popcount(pass bits) × 10000 ÷ items — enforced by the contract.{" "}

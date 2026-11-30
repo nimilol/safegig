@@ -1,0 +1,96 @@
+{
+  "chainId": 1952,
+  "gigId": "4",
+  "escrow": "0x0e50e26e15cef93279bb4db2eabb5f58a8882cb2",
+  "token": "0x367a44ffd0983faededce9e3892438644bb4facc",
+  "scoreBps": 7500,
+  "workerGot": "75",
+  "clientRefund": "25",
+  "verdict": {
+    "gigId": "4",
+    "deliveryHash": "0x3ec52e4e2e55e799e36c9f893330cbfa467eda452cb8ac0b6006c5aef659fe98",
+    "items": [
+      {
+        "item": 1,
+        "pass": true,
+        "evidence": "Header contains '# Mama Tee's Bakery'."
+      },
+      {
+        "item": 2,
+        "pass": true,
+        "evidence": "Page has '## About', '## Menu', and '## Contact' sections."
+      },
+      {
+        "item": 3,
+        "pass": true,
+        "evidence": "Menu lists 6 items with prices in ₦ (e.g. Agege bread ₦1,500)."
+      },
+      {
+        "item": 4,
+        "pass": true,
+        "evidence": "Contact section lists 'Phone: +234 803 123 4567'."
+      },
+      {
+        "item": 5,
+        "pass": true,
+        "evidence": "Includes WhatsApp link 'https://wa.me/2348031234567?text=I%20want%20to%20order'."
+      },
+      {
+        "item": 6,
+        "pass": true,
+        "evidence": "Footer includes '© 2026 Mama Tee's Bakery. All rights reserved.'"
+      },
+      {
+        "item": 7,
+        "pass": false,
+        "evidence": "No Instagram link found in page text or links."
+      },
+      {
+        "item": 8,
+        "pass": false,
+        "evidence": "No table of opening hours found on the page."
+      }
+    ],
+    "scoreBps": 7500,
+    "summary": "The delivery meets 6 of 8 checklist requirements, failing on missing Instagram link and opening hours table."
+  },
+  "signer": "0xD1aD181910052F90aFfbD0DBDc7F24F405fE604e",
+  "proof": [
+    {
+      "step": "approve",
+      "tx": "0xa728ed0687574115b861dcf0eae41a92691b95ba3cbc57942011c18f904fd257",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0xa728ed0687574115b861dcf0eae41a92691b95ba3cbc57942011c18f904fd257"
+    },
+    {
+      "step": "createGig",
+      "tx": "0x40f30a651cc59a6f9d345323d5e75afc117a8f6b6168e9b79cff454fe202e625",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0x40f30a651cc59a6f9d345323d5e75afc117a8f6b6168e9b79cff454fe202e625"
+    },
+    {
+      "step": "fundGig",
+      "tx": "0x180d2cefade71211bc7e79d024b71ebb59636303d0291a0da259156c688af6a1",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0x180d2cefade71211bc7e79d024b71ebb59636303d0291a0da259156c688af6a1"
+    },
+    {
+      "step": "acceptGig",
+      "tx": "0x9673bd0aa61986a3b5e1b7b4211900602727e668893e510460e5981b5ea612d6",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0x9673bd0aa61986a3b5e1b7b4211900602727e668893e510460e5981b5ea612d6"
+    },
+    {
+      "step": "submitDelivery",
+      "tx": "0xdfd692f35d4a08429cfa536043d69e3108c88bb04a4d66c01957ebf00ce98b47",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0xdfd692f35d4a08429cfa536043d69e3108c88bb04a4d66c01957ebf00ce98b47"
+    },
+    {
+      "step": "submitVerdict",
+      "tx": "0xdd5dc9a861b1caf7341fbcd669f0495d57b9089c1b6c5572bac68de3c7da8f0c",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0xdd5dc9a861b1caf7341fbcd669f0495d57b9089c1b6c5572bac68de3c7da8f0c"
+    },
+    {
+      "step": "approveRelease",
+      "tx": "0xe889a092575c59252abb028776c5aa918e2f30f5b9fd41747a44fff8f3af7f2e",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0xe889a092575c59252abb028776c5aa918e2f30f5b9fd41747a44fff8f3af7f2e"
+    }
+  ],
+  "at": "2026-11-30T12:04:01.506Z"
+}

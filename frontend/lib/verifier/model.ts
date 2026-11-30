@@ -13,6 +13,8 @@ Rules — follow all of them:
 3. Evidence must quote or point to something specific in the delivery (a file name, a line, a timestamp, a section heading, a visible element). Never guess.
 4. If the delivery content needed for an item cannot be opened, read or seen, mark it pass=false and start the evidence with "Cannot verify:" followed by the reason.
 5. Never decide on taste, style, quality or "I liked it". A plain but complete item passes; a beautiful but missing item fails.
+5b. Read each item literally. If the delivery contains exactly what the item names, it PASSES. Never fail an item for layout,
+    structure, formatting, separation or wording that the item itself does not ask for.
 6. One short line of evidence per item (max 200 characters).
 7. Output JSON only, exactly: {"items":[{"item":<number>,"pass":<true|false>,"evidence":"<one line>"}],"summary":"<one sentence>"}`;
 
@@ -26,7 +28,7 @@ type AskInput = {
 export async function askModel(input: AskInput): Promise<{ items: VerdictItem[]; summary: string; model: string }> {
   // Primary model from env, then free-tier fallbacks if a model is overloaded (503/429).
   const models = Array.from(new Set([
-    process.env.GEMINI_MODEL || "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.7-flash",
+    process.env.GEMINI_MODEL || "gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-flash-lite-latest",
   ]));
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error("GEMINI_API_KEY is not set on the verifier");
@@ -53,7 +55,7 @@ export async function askModel(input: AskInput): Promise<{ items: VerdictItem[];
   for (const model of models) {
     if (Date.now() - started > 45_000) break; // stay inside a 60s serverless budget
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 20_000);
+    const timer = setTimeout(() => ctrl.abort(), 15_000);
     let res: Response;
     try {
       res = await fetch(ENDPOINT, {
