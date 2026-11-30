@@ -13,6 +13,7 @@ const config: HardhatUserConfig = {
     settings: { optimizer: { enabled: true, runs: 200 }, evmVersion: "paris" },
   },
   networks: {
+    localhost: { url: "http://127.0.0.1:8545", chainId: 31337 },
     xlayerTestnet: {
       url: process.env.XLAYER_TESTNET_RPC || "https://testrpc.xlayer.tech/terigon",
       chainId: 1952,

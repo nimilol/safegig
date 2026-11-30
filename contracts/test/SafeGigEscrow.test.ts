@@ -21,7 +21,8 @@ const metadata = JSON.stringify({
 });
 const checklistHash = keccak256(toHex(metadata));
 const deliveryHash = keccak256(toHex("https://example.com/delivery"));
-const itemResultsHash = keccak256(toHex("items"));
+const report = JSON.stringify({ items: "test report" });
+const itemResultsHash = keccak256(toHex(report));
 
 function popcount(n: number) {
   let c = 0;
@@ -76,7 +77,7 @@ async function toDelivered(f: Awaited<ReturnType<typeof deploy>>, dHash: Hex = d
 async function toVerified(f: Awaited<ReturnType<typeof deploy>>, mask: number) {
   const gigId = await toDelivered(f);
   const sig = await signVerdict(f.escrow.address, f.chainId, gigId, deliveryHash, score(mask), mask, false);
-  await f.escrow.write.submitVerdict([gigId, score(mask), mask, itemResultsHash, sig], { account: f.stranger.account });
+  await f.escrow.write.submitVerdict([gigId, score(mask), mask, itemResultsHash, sig, report], { account: f.stranger.account });
   return gigId;
 }
 
@@ -160,9 +161,9 @@ describe("SafeGigEscrow", () => {
     expect(g.disputeMask).to.equal(0b11000000);
     // initial (non-final) signature must not work as the final verdict
     const nonFinal = await signVerdict(f.escrow.address, f.chainId, gigId, deliveryHash, score(0b01111111), 0b01111111, false);
-    await expect(f.escrow.write.submitFinalVerdict([gigId, score(0b01111111), 0b01111111, itemResultsHash, nonFinal])).to.be.rejectedWith("BadSignature");
+    await expect(f.escrow.write.submitFinalVerdict([gigId, score(0b01111111), 0b01111111, itemResultsHash, nonFinal, report])).to.be.rejectedWith("BadSignature");
     const sig = await signVerdict(f.escrow.address, f.chainId, gigId, deliveryHash, 8750, 0b01111111, true);
-    await f.escrow.write.submitFinalVerdict([gigId, 8750, 0b01111111, itemResultsHash, sig]);
+    await f.escrow.write.submitFinalVerdict([gigId, 8750, 0b01111111, itemResultsHash, sig, report]);
     const after = await balances(f);
     expect(after.worker - before.worker).to.equal(parseUnits("87.5", 6));
     const g2 = await f.escrow.read.getGig([gigId]);
@@ -256,10 +257,10 @@ describe("SafeGigEscrow", () => {
     const gigA = await toDelivered(f);
     const gigB = await toDelivered(f);
     const sigA = await signVerdict(f.escrow.address, f.chainId, gigA, deliveryHash, 10000, 0xff, false);
-    await f.escrow.write.submitVerdict([gigA, 10000, 0xff, itemResultsHash, sigA]);
-    await expect(f.escrow.write.submitVerdict([gigB, 10000, 0xff, itemResultsHash, sigA])).to.be.rejectedWith("BadSignature");
+    await f.escrow.write.submitVerdict([gigA, 10000, 0xff, itemResultsHash, sigA, report]);
+    await expect(f.escrow.write.submitVerdict([gigB, 10000, 0xff, itemResultsHash, sigA, report])).to.be.rejectedWith("BadSignature");
     // and cannot be re-submitted on gig A either
-    await expect(f.escrow.write.submitVerdict([gigA, 10000, 0xff, itemResultsHash, sigA])).to.be.rejectedWith("WrongState");
+    await expect(f.escrow.write.submitVerdict([gigA, 10000, 0xff, itemResultsHash, sigA, report])).to.be.rejectedWith("WrongState");
   });
 
   it("verdict bound to the delivery hash: signature for a different delivery fails", async () => {
@@ -267,21 +268,21 @@ describe("SafeGigEscrow", () => {
     const gigId = await toDelivered(f);
     const other = keccak256(toHex("other delivery"));
     const sig = await signVerdict(f.escrow.address, f.chainId, gigId, other, 10000, 0xff, false);
-    await expect(f.escrow.write.submitVerdict([gigId, 10000, 0xff, itemResultsHash, sig])).to.be.rejectedWith("BadSignature");
+    await expect(f.escrow.write.submitVerdict([gigId, 10000, 0xff, itemResultsHash, sig, report])).to.be.rejectedWith("BadSignature");
   });
 
   it("only the authorised verifier's signature is accepted", async () => {
     const f = await loadFixture(deploy);
     const gigId = await toDelivered(f);
     const sig = await signVerdict(f.escrow.address, f.chainId, gigId, deliveryHash, 10000, 0xff, false, rogueAccount);
-    await expect(f.escrow.write.submitVerdict([gigId, 10000, 0xff, itemResultsHash, sig])).to.be.rejectedWith("BadSignature");
+    await expect(f.escrow.write.submitVerdict([gigId, 10000, 0xff, itemResultsHash, sig, report])).to.be.rejectedWith("BadSignature");
   });
 
   it("score must equal the deterministic rule from the pass bits", async () => {
     const f = await loadFixture(deploy);
     const gigId = await toDelivered(f);
     const sig = await signVerdict(f.escrow.address, f.chainId, gigId, deliveryHash, 10000, 0b00111111, false);
-    await expect(f.escrow.write.submitVerdict([gigId, 10000, 0b00111111, itemResultsHash, sig])).to.be.rejectedWith("ScoreMismatch");
+    await expect(f.escrow.write.submitVerdict([gigId, 10000, 0b00111111, itemResultsHash, sig, report])).to.be.rejectedWith("ScoreMismatch");
   });
 
   it("computeScore matches popcount*10000/8 for all 256 inputs (circuit truth table)", async () => {
@@ -325,11 +326,23 @@ describe("SafeGigEscrow", () => {
     await escrow.write.acceptGig([1n], { account: worker.account });
     await escrow.write.submitDelivery([1n, deliveryHash, "x"], { account: worker.account });
     const sig = await signVerdict(escrow.address, chainId, 1n, deliveryHash, 7500, 0b00111111, false);
-    await escrow.write.submitVerdict([1n, 7500, 0b00111111, itemResultsHash, sig]);
+    await escrow.write.submitVerdict([1n, 7500, 0b00111111, itemResultsHash, sig, report]);
     await evil.write.arm([escrow.address, 1n]);
     await escrow.write.approveRelease([1n], { account: client.account });
     expect(await evil.read.reentered()).to.equal(true);
     expect(await evil.read.reentrySucceeded()).to.equal(false);
     expect(await evil.read.balanceOf([escrow.address])).to.equal(0n);
+  });
+});
+
+describe("SafeGigEscrow verdict report", () => {
+  it("rejects a report that does not match the signed itemResultsHash, and emits the report", async () => {
+    const f = await loadFixture(deploy);
+    const gigId = await toDelivered(f);
+    const sig = await signVerdict(f.escrow.address, f.chainId, gigId, deliveryHash, 10000, 0xff, false);
+    await expect(f.escrow.write.submitVerdict([gigId, 10000, 0xff, itemResultsHash, sig, "tampered report"])).to.be.rejectedWith("BadReport");
+    await f.escrow.write.submitVerdict([gigId, 10000, 0xff, itemResultsHash, sig, report]);
+    const logs = await f.escrow.getEvents.VerdictSubmitted();
+    expect(logs[0].args.report).to.equal(report);
   });
 });

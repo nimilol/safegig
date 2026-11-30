@@ -90,8 +90,10 @@ contract SafeGigEscrow is ReentrancyGuard, EIP712 {
     event GigFunded(uint256 indexed gigId, address indexed client, uint256 amount);
     event GigAccepted(uint256 indexed gigId, address indexed worker);
     event DeliverySubmitted(uint256 indexed gigId, address indexed worker, bytes32 deliveryHash, string deliveryURI);
+    /// @notice `report` is the verifier's JSON verdict (per-item pass/fail + evidence).
+    ///         keccak256(report) == itemResultsHash, and the hash is covered by the signature.
     event VerdictSubmitted(
-        uint256 indexed gigId, uint16 scoreBps, uint8 passMask, bytes32 itemResultsHash, bool isFinal
+        uint256 indexed gigId, uint16 scoreBps, uint8 passMask, bytes32 itemResultsHash, bool isFinal, string report
     );
     event DisputeRaised(uint256 indexed gigId, address indexed by, uint8 itemIndex, bytes32 reasonHash);
     event GigPaid(uint256 indexed gigId, address indexed worker, uint256 workerAmount, uint256 clientAmount, uint16 scoreBps);
@@ -109,6 +111,7 @@ contract SafeGigEscrow is ReentrancyGuard, EIP712 {
     error BadSignature();
     error ScoreMismatch();
     error BadMetadata();
+    error BadReport();
 
     constructor(IERC20 token_, address verifier_) EIP712("SafeGig", "1") {
         if (address(token_) == address(0) || verifier_ == address(0)) revert InvalidParams();
@@ -236,17 +239,19 @@ contract SafeGigEscrow is ReentrancyGuard, EIP712 {
         uint16 scoreBps,
         uint8 passMask,
         bytes32 itemResultsHash,
-        bytes calldata signature
+        bytes calldata signature,
+        string calldata report
     ) external {
         Gig storage g = _gigs[gigId];
         if (g.state != State.Delivered) revert WrongState(g.state);
+        if (keccak256(bytes(report)) != itemResultsHash) revert BadReport();
         _checkVerdict(g, gigId, scoreBps, passMask, itemResultsHash, false, signature);
         g.scoreBps = scoreBps;
         g.passMask = passMask;
         g.itemResultsHash = itemResultsHash;
         g.verdictAt = uint64(block.timestamp);
         g.state = State.Verified;
-        emit VerdictSubmitted(gigId, scoreBps, passMask, itemResultsHash, false);
+        emit VerdictSubmitted(gigId, scoreBps, passMask, itemResultsHash, false, report);
     }
 
     /// @notice Client or worker disputes ONE named checklist item (call again to add more),
@@ -271,17 +276,19 @@ contract SafeGigEscrow is ReentrancyGuard, EIP712 {
         uint16 scoreBps,
         uint8 passMask,
         bytes32 itemResultsHash,
-        bytes calldata signature
+        bytes calldata signature,
+        string calldata report
     ) external nonReentrant {
         Gig storage g = _gigs[gigId];
         if (g.state != State.Disputed) revert WrongState(g.state);
+        if (keccak256(bytes(report)) != itemResultsHash) revert BadReport();
         _checkVerdict(g, gigId, scoreBps, passMask, itemResultsHash, true, signature);
         g.scoreBps = scoreBps;
         g.passMask = passMask;
         g.itemResultsHash = itemResultsHash;
         g.verdictAt = uint64(block.timestamp);
         g.finalized = true;
-        emit VerdictSubmitted(gigId, scoreBps, passMask, itemResultsHash, true);
+        emit VerdictSubmitted(gigId, scoreBps, passMask, itemResultsHash, true, report);
         _settle(gigId, g);
     }
 

@@ -1,0 +1,96 @@
+{
+  "chainId": 31337,
+  "gigId": "3",
+  "escrow": "0xe7f1725e7734ce288f8367e1bb143e90bb3f0512",
+  "token": "0x5fbdb2315678afecb367f032d93f642f64180aa3",
+  "scoreBps": 7500,
+  "workerGot": "75",
+  "clientRefund": "25",
+  "verdict": {
+    "gigId": "3",
+    "deliveryHash": "0x8a89f5b18ecbcdb6bbb256ba7f424336b886118e4b3be8987cf8195dbe2de8d2",
+    "items": [
+      {
+        "item": 1,
+        "pass": true,
+        "evidence": "Page text includes headline with bakery name \"Mama Tee's Bakery\"."
+      },
+      {
+        "item": 2,
+        "pass": true,
+        "evidence": "Page text contains sections labeled \"About\", \"Menu\", and \"Contact\"."
+      },
+      {
+        "item": 3,
+        "pass": true,
+        "evidence": "Menu lists 6 items with prices in ₦ (e.g., Agege bread ₦1,500, Coconut bread ₦1,800)."
+      },
+      {
+        "item": 4,
+        "pass": true,
+        "evidence": "Contact section lists \"Phone: +234 803 123 4567\"."
+      },
+      {
+        "item": 5,
+        "pass": true,
+        "evidence": "Found link \"https://wa.me/2348031234567?text=I%20want%20to%20order\"."
+      },
+      {
+        "item": 6,
+        "pass": true,
+        "evidence": "Page includes copyright line \"© 2026 Mama Tee's Bakery. All rights reserved.\""
+      },
+      {
+        "item": 7,
+        "pass": false,
+        "evidence": "No Instagram link is present on the page or links list."
+      },
+      {
+        "item": 8,
+        "pass": false,
+        "evidence": "No table or listing of opening hours for days of the week is found in the content."
+      }
+    ],
+    "scoreBps": 7500,
+    "summary": "The delivery meets 6 of the 8 checklist items, missing an Instagram link and opening hours table."
+  },
+  "signer": "0xD1aD181910052F90aFfbD0DBDc7F24F405fE604e",
+  "proof": [
+    {
+      "step": "approve",
+      "tx": "0xd458e7d3efacd4eb55a09d1f33b1f1b98ff2e87ef945fc499386f728fa96db81",
+      "url": "0xd458e7d3efacd4eb55a09d1f33b1f1b98ff2e87ef945fc499386f728fa96db81"
+    },
+    {
+      "step": "createGig",
+      "tx": "0xb02356d7f7b10de87a7b1a3ef6602dc0bfca7953ba39846342e5dc56859162eb",
+      "url": "0xb02356d7f7b10de87a7b1a3ef6602dc0bfca7953ba39846342e5dc56859162eb"
+    },
+    {
+      "step": "fundGig",
+      "tx": "0x89fcbe12c1a1a361742799dde012a8d380b9c41ed518374f36a9b8432e6a8551",
+      "url": "0x89fcbe12c1a1a361742799dde012a8d380b9c41ed518374f36a9b8432e6a8551"
+    },
+    {
+      "step": "acceptGig",
+      "tx": "0xcc3afb891d526a202303120cec6bdd53d44d07852247e51d59d36d0498466df9",
+      "url": "0xcc3afb891d526a202303120cec6bdd53d44d07852247e51d59d36d0498466df9"
+    },
+    {
+      "step": "submitDelivery",
+      "tx": "0x15b909f6ba8539c99fff6117af4af20710a4552c77c7879412ea9301f9522144",
+      "url": "0x15b909f6ba8539c99fff6117af4af20710a4552c77c7879412ea9301f9522144"
+    },
+    {
+      "step": "submitVerdict",
+      "tx": "0x6fc14e65d7ae2ebbca1f4cccf1f31d2036406149cc5b2fd6c6ab759d96d05f01",
+      "url": "0x6fc14e65d7ae2ebbca1f4cccf1f31d2036406149cc5b2fd6c6ab759d96d05f01"
+    },
+    {
+      "step": "approveRelease",
+      "tx": "0xe490c58052ee95d27fb9117b4afe88358d83ed47929062f71d722b573a4838cb",
+      "url": "0xe490c58052ee95d27fb9117b4afe88358d83ed47929062f71d722b573a4838cb"
+    }
+  ],
+  "at": "2026-11-30T10:54:40.988Z"
+}

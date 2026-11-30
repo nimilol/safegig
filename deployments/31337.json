@@ -1,0 +1,9 @@
+{
+  "chainId": 31337,
+  "escrow": "0xe7f1725e7734ce288f8367e1bb143e90bb3f0512",
+  "token": "0x5fbdb2315678afecb367f032d93f642f64180aa3",
+  "verifier": "0xD1aD181910052F90aFfbD0DBDc7F24F405fE604e",
+  "deployer": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+  "deployBlock": 0,
+  "deployedAt": "2026-11-30T10:51:48.041Z"
+}
