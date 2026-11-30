@@ -5,6 +5,7 @@
 // Receipt shape follows the TapeAPI TAPI-21 *pattern* (who / what request / what result);
 // this is NOT a TapeAPI integration — see docs/tapeout/TAPEAPI.md.
 import {
+  parseAbiItem,
   createPublicClient,
   createWalletClient,
   http,
@@ -17,7 +18,7 @@ import {
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { escrowAbi } from "../abi";
-import { computeScore, readGig, readLatestReport, readMeta, type OnchainGig, type VerdictItem, type VerdictReport } from "../gigs";
+import { computeScore, getLogsChunked, readGig, readLatestReport, readMeta, type OnchainGig, type VerdictItem, type VerdictReport } from "../gigs";
 import { fetchDelivery, type Delivery } from "./delivery";
 import { askModel } from "./model";
 
@@ -26,6 +27,7 @@ export type VerifierEnv = {
   escrow: Address;
   verifierKey: Hex;
   rpcUrl?: string;
+  fromBlock: bigint; // escrow deploy block (log scans start here)
 };
 
 export type SignedVerdict = {
@@ -45,6 +47,8 @@ export type SignedVerdict = {
   };
   submittedTx?: Hex;
 };
+
+const disputeEvent = parseAbiItem("event DisputeRaised(uint256 indexed gigId, address indexed by, uint8 itemIndex, bytes32 reasonHash)");
 
 export const VERDICT_TYPES = {
   Verdict: [
@@ -75,7 +79,7 @@ async function loadContext(env: VerifierEnv, gigId: bigint) {
   const { publicClient } = clients(env);
   const gig = await readGig(publicClient, gigId, env.escrow);
   if (!gig) throw new VerifyError(`Gig ${gigId} not found onchain`, 404);
-  const metaLog = await readMeta(publicClient, gigId, env.escrow);
+  const metaLog = await readMeta(publicClient, gigId, env.escrow, env.fromBlock);
   if (!metaLog?.meta) throw new VerifyError("Gig metadata (checklist) not found onchain", 404);
   if (keccak256(toHex(metaLog.raw)) !== gig.checklistHash) throw new VerifyError("Checklist hash mismatch", 409);
   const checklist = metaLog.meta.checklist.slice(0, gig.itemCount);
@@ -147,14 +151,22 @@ export async function verifyGig(env: VerifierEnv, gigId: bigint, opts: { submit?
 export async function recheckGig(
   env: VerifierEnv,
   gigId: bigint,
-  evidence: string,
+  reasons: string[],
   opts: { submit?: boolean } = {},
 ): Promise<SignedVerdict> {
   const { publicClient, gig, checklist, meta } = await loadContext(env, gigId);
   if (gig.state !== 6) throw new VerifyError("Gig is not in Disputed state", 409);
-  const prior = await readLatestReport(publicClient, gigId, env.escrow);
+  const prior = await readLatestReport(publicClient, gigId, env.escrow, env.fromBlock);
   if (!prior?.report) throw new VerifyError("Original verdict report not found onchain", 404);
 
+  // Only reasons whose keccak256 matches a DisputeRaised.reasonHash for this gig are used.
+  const disputeLogs = await getLogsChunked(publicClient, (fromBlock, toBlock) =>
+    publicClient.getLogs({ address: env.escrow, event: disputeEvent, args: { gigId }, fromBlock, toBlock }), env.fromBlock,
+  );
+  const onchainHashes = new Set(disputeLogs.map((l) => String(l.args.reasonHash).toLowerCase()));
+  const accepted = reasons.filter((r) => onchainHashes.has(keccak256(toHex(r)).toLowerCase()));
+  if (!accepted.length) throw new VerifyError("No dispute reason matches an onchain reasonHash for this gig", 400);
+  const evidence = accepted.join("\n---\n");
   const disputed = checklist.map((_, i) => i).filter((i) => (gig.disputeMask >> i) & 1);
   const delivery = await fetchDelivery(gig.deliveryURI);
   const { items: rechecked, model } = await runModel(checklist, meta.title, delivery, {
@@ -171,7 +183,8 @@ export async function recheckGig(
   const f = finalize(gig, items, `Final re-check of item(s) ${disputed.map((i) => i + 1).join(", ")}. ${defaultSummary(items, checklist)}`, {
     final: true,
     recheckedItems: disputed.map((i) => i + 1),
-  });
+    disputeReasons: accepted,
+  } as Partial<VerdictReport>);
   const s = await sign(env, gig, f, true);
   const out = buildSigned(gig, f, s, true, model, delivery);
   if (opts.submit) out.submittedTx = await submit(env, gig.id, out);

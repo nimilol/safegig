@@ -86,7 +86,7 @@ async function main() {
   await send("submitDelivery", workerW.writeContract({ address: escrow, abi: escrowAbi, functionName: "submitDelivery", args: [gigId, deliveryHash, deliveryUrl], chain }));
 
   console.log("\n… AI verifier checking the delivery against the checklist");
-  const v = await verifyGig({ chain, escrow, verifierKey: process.env.VERIFIER_KEY as Hex }, gigId, { submit: true });
+  const v = await verifyGig({ chain, escrow, verifierKey: process.env.VERIFIER_KEY as Hex, fromBlock: BigInt(dep.deployBlock) }, gigId, { submit: true });
   console.log(JSON.stringify(v.verdict, null, 2));
   console.log(`signer ${v.receipt.signer}  signature ${v.signature.slice(0, 20)}…`);
   if (v.submittedTx) {

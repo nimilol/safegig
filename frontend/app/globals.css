@@ -1,0 +1,52 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bone: 233 227 211;          /* #E9E3D3 page */
+  --paper: 246 242 232;         /* #F6F2E8 cards */
+  --ink: 19 32 26;              /* #13201A text */
+  --muted: 84 99 90;            /* #54635A */
+  --line: 212 203 182;          /* #D4CBB6 */
+  --bottle: 11 61 46;           /* #0B3D2E bottle green */
+  --bottle-deep: 6 40 30;       /* #06281E */
+  --bottle-soft: 214 228 216;   /* #D6E4D8 */
+  --vermillion: 227 66 52;      /* #E34234 */
+  --vermillion-soft: 248 222 214;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bone: 10 24 19;
+    --paper: 17 35 28;
+    --ink: 233 227 211;
+    --muted: 160 172 160;
+    --line: 40 62 52;
+    --bottle: 141 196 160;
+    --bottle-deep: 233 227 211;
+    --bottle-soft: 24 52 41;
+    --vermillion: 240 106 90;
+    --vermillion-soft: 60 30 26;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bone: 10 24 19; --paper: 17 35 28; --ink: 233 227 211; --muted: 160 172 160; --line: 40 62 52;
+  --bottle: 141 196 160; --bottle-deep: 233 227 211; --bottle-soft: 24 52 41;
+  --vermillion: 240 106 90; --vermillion-soft: 60 30 26; color-scheme: dark;
+}
+
+html, body { background: rgb(var(--bone)); color: rgb(var(--ink)); }
+body { -webkit-font-smoothing: antialiased; }
+
+@layer components {
+  .card { @apply rounded-xl border border-line bg-paper; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-primary { @apply btn bg-bottle text-bone hover:bg-bottle-deep; }
+  .btn-accent { @apply btn bg-vermillion text-white hover:opacity-90; }
+  .btn-ghost { @apply btn border border-line bg-transparent text-ink hover:bg-bottle-soft; }
+  .input { @apply w-full rounded-lg border border-line bg-bone/60 px-3 py-2.5 text-sm text-ink placeholder:text-muted/70 focus:border-bottle focus:outline-none focus:ring-2 focus:ring-bottle/20; }
+  .label { @apply mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted; }
+  .eyebrow { @apply text-[11px] font-semibold uppercase tracking-[0.14em] text-muted; }
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn-primary { color: rgb(10 24 19); } }

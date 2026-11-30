@@ -33,6 +33,7 @@ export type VerdictReport = {
   summary: string;
   final?: boolean;
   recheckedItems?: number[];
+  disputeReasons?: string[];
 };
 
 const LOG_CHUNK = 5_000n;
@@ -102,26 +103,26 @@ const verdictEvent = parseAbiItem(
   "event VerdictSubmitted(uint256 indexed gigId, uint16 scoreBps, uint8 passMask, bytes32 itemResultsHash, bool isFinal, string report)",
 );
 
-export async function readAllMeta(client: PublicClient, escrow: Address = ESCROW_ADDRESS) {
+export async function readAllMeta(client: PublicClient, escrow: Address = ESCROW_ADDRESS, from: bigint = DEPLOY_BLOCK) {
   const logs = await getLogsChunked(client, (fromBlock, toBlock) =>
-    client.getLogs({ address: escrow, event: metaEvent, fromBlock, toBlock }),
+    client.getLogs({ address: escrow, event: metaEvent, fromBlock, toBlock }), from,
   );
   const map = new Map<string, GigMeta | null>();
   for (const l of logs) map.set(String(l.args.gigId), parseMeta(l.args.metadata));
   return map;
 }
 
-export async function readMeta(client: PublicClient, id: bigint, escrow: Address = ESCROW_ADDRESS) {
+export async function readMeta(client: PublicClient, id: bigint, escrow: Address = ESCROW_ADDRESS, from: bigint = DEPLOY_BLOCK) {
   const logs = await getLogsChunked(client, (fromBlock, toBlock) =>
-    client.getLogs({ address: escrow, event: metaEvent, args: { gigId: id }, fromBlock, toBlock }),
+    client.getLogs({ address: escrow, event: metaEvent, args: { gigId: id }, fromBlock, toBlock }), from,
   );
   return logs.length ? { meta: parseMeta(logs[0].args.metadata), raw: logs[0].args.metadata as string } : null;
 }
 
 /** Latest verdict report emitted onchain for this gig (final re-check wins). */
-export async function readLatestReport(client: PublicClient, id: bigint, escrow: Address = ESCROW_ADDRESS) {
+export async function readLatestReport(client: PublicClient, id: bigint, escrow: Address = ESCROW_ADDRESS, from: bigint = DEPLOY_BLOCK) {
   const logs = await getLogsChunked(client, (fromBlock, toBlock) =>
-    client.getLogs({ address: escrow, event: verdictEvent, args: { gigId: id }, fromBlock, toBlock }),
+    client.getLogs({ address: escrow, event: verdictEvent, args: { gigId: id }, fromBlock, toBlock }), from,
   );
   if (!logs.length) return null;
   const last = logs[logs.length - 1];
@@ -134,9 +135,9 @@ export async function readLatestReport(client: PublicClient, id: bigint, escrow:
   };
 }
 
-export async function readAllGigs(client: PublicClient, escrow: Address = ESCROW_ADDRESS) {
+export async function readAllGigs(client: PublicClient, escrow: Address = ESCROW_ADDRESS, from: bigint = DEPLOY_BLOCK) {
   const count = (await client.readContract({ address: escrow, abi: escrowAbi, functionName: "gigCount" })) as bigint;
-  const metas = await readAllMeta(client, escrow);
+  const metas = await readAllMeta(client, escrow, from);
   const ids = Array.from({ length: Number(count) }, (_, i) => BigInt(i + 1));
   const gigs = await Promise.all(ids.map((id) => readGig(client, id, escrow)));
   return gigs

@@ -26,7 +26,7 @@ type AskInput = {
 export async function askModel(input: AskInput): Promise<{ items: VerdictItem[]; summary: string; model: string }> {
   // Primary model from env, then free-tier fallbacks if a model is overloaded (503/429).
   const models = Array.from(new Set([
-    process.env.GEMINI_MODEL || "gemini-3.8-flash", "gemini-3.7-flash", "gemini-flash-latest", "gemini-3.5-flash", "gemini-flash-lite-latest",
+    process.env.GEMINI_MODEL || "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.7-flash",
   ]));
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error("GEMINI_API_KEY is not set on the verifier");
@@ -49,9 +49,15 @@ export async function askModel(input: AskInput): Promise<{ items: VerdictItem[];
   if (delivery.image) userContent.push({ type: "image_url", image_url: { url: `data:${delivery.image.mime};base64,${delivery.image.base64}` } });
 
   let lastErr = "";
-  for (let attempt = 0; attempt < models.length * 2; attempt++) {
-    const model = models[Math.floor(attempt / 2) % models.length];
-    const res = await fetch(ENDPOINT, {
+  const started = Date.now();
+  for (const model of models) {
+    if (Date.now() - started > 45_000) break; // stay inside a 60s serverless budget
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 20_000);
+    let res: Response;
+    try {
+      res = await fetch(ENDPOINT, {
+      signal: ctrl.signal,
       method: "POST",
       headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
       body: JSON.stringify({
@@ -63,10 +69,16 @@ export async function askModel(input: AskInput): Promise<{ items: VerdictItem[];
           { role: "user", content: userContent },
         ],
       }),
-    });
+      });
+    } catch (e: any) {
+      lastErr = `${model}: ${e?.name === "AbortError" ? "timed out" : e?.message}`;
+      continue;
+    } finally {
+      clearTimeout(timer);
+    }
     if (!res.ok) {
-      lastErr = `Gemini HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`;
-      if (res.status === 404 || res.status === 429 || res.status >= 500) { await new Promise((r) => setTimeout(r, 1200)); continue; }
+      lastErr = `${model}: Gemini HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`;
+      if (res.status === 404 || res.status === 429 || res.status >= 500) continue; // try the next model
       throw new Error(lastErr);
     }
     const data: any = await res.json();
@@ -75,7 +87,7 @@ export async function askModel(input: AskInput): Promise<{ items: VerdictItem[];
       const json = JSON.parse(content.replace(/^```(?:json)?|```$/g, "").trim());
       return { items: Array.isArray(json.items) ? json.items : [], summary: String(json.summary ?? ""), model };
     } catch {
-      lastErr = `Model returned non-JSON: ${content.slice(0, 200)}`;
+      lastErr = `${model} returned non-JSON: ${content.slice(0, 200)}`;
     }
   }
   throw new Error(lastErr || "Verifier model failed");
