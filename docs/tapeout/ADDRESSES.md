@@ -18,6 +18,9 @@
 - Network: X Layer **mainnet 196** only (no testnet listed). Explorer used by the app: https://www.oklink.com/xlayer
 - Processor factory (X Layer): 0x1f09daefa827f02cbb40967cc91b259763760761
 - Protocol paper: https://tapeout.net/TapeOut-Protocol.pdf (transistor = ERC-1155 NAND token; tape-out burns them and mints the circuit as ERC-721)
+- BEM token (X Layer): 0x60e62Efa9405d6873C5deaBD4E6CC91c25363952 — symbol "BEM" checked onchain 30 Nov 2026; LayerZero 1:1 copy of BNB Chain BEM
+- BEM token (BNB Chain, origin): 0x5ce033B2bFCa3Af30b3e8C8457DeaF776A8b695a — main liquidity on PancakeSwap (BEM/USDT, BEM/WBNB) per DexScreener, 30 Nov 2026
+- BEM bridge: tapeout.net → "BEM cross-chain" (BNB Chain ⇄ X Layer, ~1–3 min). Tape-out on X Layer charges 0.01 BEM purchase fee + ~0.0013 OKB.
 - No ABI recorded here. SafeGig does not call these contracts; the user tapes out through the tapeout.net canvas.
 
 ## TapeAPI (verified, tapeapi.fun docs, v3.0.0)
