@@ -123,19 +123,44 @@ function defaultSummary(items: VerdictItem[], checklist: string[]) {
 
 const WORD_NUM: Record<string, number> = { one: 1, a: 1, an: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, fifteen: 15, twenty: 20, thirty: 30, forty: 40, "forty-five": 45, fifty: 50, sixty: 60, ninety: 90 };
 
+const NUM_RE = "(\\d+(?:\\.\\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty|forty-five|forty|fifty|sixty|ninety)";
+const UNIT_RE = "(seconds?|secs?|s|minutes?|mins?)\\b";
+
+function toSeconds(num: string, unit: string | undefined): number {
+  const n = Number(num) || WORD_NUM[num] || 0;
+  return unit && /^m/.test(unit) ? n * 60 : n;
+}
+const fmtS = (x: number) => `${Math.round(x * 10) / 10}`;
+
 /**
- * Deterministic video-length check for checklist items like "30-second video", "less than one minute",
- * "at least 15 seconds". Length is measured from the file itself, so the model cannot get it wrong.
- * Exact targets accept -10% / +15% (30 s -> 27–34.5 s). Upper/lower limits allow 1 s of grace.
+ * Deterministic video-length check for checklist items like "30-second video", "15s - 60s", "between 1 and 2 minutes",
+ * "less than one minute", "at least 15 seconds". Length is measured from the file itself, so the model cannot get it wrong.
+ * - Range (A to B): pass if A−1 s ≤ length ≤ B+1 s.
+ * - Upper / lower limit: 1 s of grace.
+ * - Exact target: −10% / +15% (30 s → 27–34.5 s).
  */
 export function durationCheck(item: string, durationSec: number): { pass: boolean; evidence: string } | null {
-  const t = item.toLowerCase();
-  const m = t.match(/(\d+(?:\.\d+)?|one|an?|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty|forty-five|forty|fifty|sixty|ninety)[\s-]*(seconds?|secs?|s\b|minutes?|mins?)/);
+  const t = item.toLowerCase().replace(/[–—]/g, "-");
+  const d = Math.round(durationSec * 10) / 10;
+
+  // 1. ranges: "15s - 60s", "15 to 60 seconds", "between 15 and 60 seconds", "1-2 minutes", "15s to 1 min"
+  const range = t.match(new RegExp(`${NUM_RE}\\s*(?:${UNIT_RE})?\\s*(?:-|to|and)\\s*${NUM_RE}\\s*${UNIT_RE}`));
+  if (range) {
+    const [, n1, u1, n2, u2] = range;
+    let a = toSeconds(n1, u1 ?? u2), b = toSeconds(n2, u2);
+    if (a && b) {
+      if (a > b) [a, b] = [b, a];
+      const pass = d >= a - 1 && d <= b + 1;
+      return { pass, evidence: `Video is ${d} s long (agreed range: ${fmtS(a)}–${fmtS(b)} s)${pass ? "" : ". Outside the agreed range"}.` };
+    }
+  }
+
+  // 2. single value
+  const m = t.match(new RegExp(`(${NUM_RE.slice(1, -1)}|an?)[\\s-]*${UNIT_RE}`));
   const half = /half\s+a\s+minute/.test(t);
   if (!m && !half) return null;
-  let target = half ? 30 : (Number(m![1]) || WORD_NUM[m![1]] || 0) * (/^m/.test(m![2]) ? 60 : 1);
+  const target = half ? 30 : (m![1] === "a" || m![1] === "an" ? 1 : Number(m![1]) || WORD_NUM[m![1]] || 0) * (/^m/.test(m![2]) ? 60 : 1);
   if (!target) return null;
-  const d = Math.round(durationSec * 10) / 10;
   const upper = /(less than|under|shorter than|at most|max(imum)?|no (more|longer) than|not (more|longer) than|up to|within)/.test(t);
   const lower = /(at least|more than|longer than|min(imum)?\b|over)/.test(t);
   if (upper && !lower) {
