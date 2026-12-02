@@ -74,7 +74,7 @@ async function toDelivered(f: Awaited<ReturnType<typeof deploy>>, dHash: Hex = d
   return gigId;
 }
 
-async function toVerified(f: Awaited<ReturnType<typeof deploy>>, mask: number) {
+async function toVerdict(f: Awaited<ReturnType<typeof deploy>>, mask: number) {
   const gigId = await toDelivered(f);
   const sig = await signVerdict(f.escrow.address, f.chainId, gigId, deliveryHash, score(mask), mask, false);
   await f.escrow.write.submitVerdict([gigId, score(mask), mask, itemResultsHash, sig, report], { account: f.stranger.account });
@@ -108,16 +108,20 @@ describe("SafeGigEscrow", () => {
     await expect(f.escrow.write.createGig([checklistHash, 9, PRICE, deadline, f.worker.account.address, metadata], { account: f.client.account })).to.be.rejectedWith("InvalidParams");
   });
 
-  it("happy path: 100% -> worker gets everything", async () => {
+  it("happy path: complete verdict pays the worker 100% in the SAME transaction (no dispute, no approval)", async () => {
     const f = await loadFixture(deploy);
     const before = await balances(f);
-    const gigId = await toVerified(f, 0xff);
-    await f.escrow.write.approveRelease([gigId], { account: f.client.account });
+    const gigId = await toVerdict(f, 0xff); // relayed by a stranger; nobody else acts
     const after = await balances(f);
     expect(after.worker - before.worker).to.equal(PRICE);
     expect(after.client - before.client).to.equal(-PRICE);
     expect(after.escrow).to.equal(0n);
-    expect((await f.escrow.read.getGig([gigId])).state).to.equal(State.Paid);
+    const g = await f.escrow.read.getGig([gigId]);
+    expect(g.state).to.equal(State.Paid);
+    expect(g.finalized).to.equal(true);
+    const paid = await f.escrow.getEvents.GigPaid();
+    expect(paid[0].args.workerAmount).to.equal(PRICE);
+    expect(paid[0].args.clientAmount).to.equal(0n);
   });
 
   it("incomplete (6 of 8): NO payment, delivery rejected, gig reopened to the named worker", async () => {
@@ -140,7 +144,6 @@ describe("SafeGigEscrow", () => {
     await f.escrow.write.submitDelivery([gigId, d2, "https://example.com/delivery-v2"], { account: f.worker.account });
     const sig2 = await signVerdict(f.escrow.address, f.chainId, gigId, d2, 10000, 0xff, false);
     await f.escrow.write.submitVerdict([gigId, 10000, 0xff, itemResultsHash, sig2, report]);
-    await f.escrow.write.approveRelease([gigId], { account: f.client.account });
     expect((await balances(f)).worker - before.worker).to.equal(PRICE);
   });
 
@@ -167,69 +170,11 @@ describe("SafeGigEscrow", () => {
     const sig = await signVerdict(f.escrow.address, f.chainId, gigId, deliveryHash, 0, 0, false);
     await f.escrow.write.submitVerdict([gigId, 0, 0, itemResultsHash, sig, report]);
     expect((await balances(f)).escrow).to.equal(PRICE);
-    await expect(f.escrow.write.approveRelease([gigId], { account: f.client.account })).to.be.rejectedWith("WrongState");
     const g = await f.escrow.read.getGig([gigId]);
     await time.increaseTo(g.deadline + 48n * HOUR + 1n);
     await f.escrow.write.timeoutRelease([gigId]);
     expect((await balances(f)).client).to.equal(before.client); // full refund after deadline + grace
     expect(before.worker).to.equal((await balances(f)).worker);
-  });
-  it("release before the 24h dispute window fails", async () => {
-    const f = await loadFixture(deploy);
-    const gigId = await toVerified(f, 0xff);
-    await expect(f.escrow.write.release([gigId])).to.be.rejectedWith("TooEarly");
-  });
-
-  it("dispute + final verdict: re-check confirming completion pays 100%", async () => {
-    const f = await loadFixture(deploy);
-    const before = await balances(f);
-    const gigId = await toVerified(f, 0xff);
-    await f.escrow.write.dispute([gigId, 6, keccak256(toHex("item 7 is missing"))], { account: f.client.account });
-    const g = await f.escrow.read.getGig([gigId]);
-    expect(g.state).to.equal(State.Disputed);
-    expect(g.disputeMask).to.equal(0b01000000);
-    const nonFinal = await signVerdict(f.escrow.address, f.chainId, gigId, deliveryHash, 10000, 0xff, false);
-    await expect(f.escrow.write.submitFinalVerdict([gigId, 10000, 0xff, itemResultsHash, nonFinal, report])).to.be.rejectedWith("BadSignature");
-    const sig = await signVerdict(f.escrow.address, f.chainId, gigId, deliveryHash, 10000, 0xff, true);
-    await f.escrow.write.submitFinalVerdict([gigId, 10000, 0xff, itemResultsHash, sig, report]);
-    expect((await balances(f)).worker - before.worker).to.equal(PRICE);
-    const g2 = await f.escrow.read.getGig([gigId]);
-    expect(g2.finalized).to.equal(true);
-    expect(g2.state).to.equal(State.Paid);
-    await expect(f.escrow.write.dispute([gigId, 0, keccak256(toHex("again"))], { account: f.client.account })).to.be.rejectedWith("WrongState");
-  });
-
-  it("dispute + final verdict: re-check finding an agreed item missing pays nothing and reopens", async () => {
-    const f = await loadFixture(deploy);
-    const before = await balances(f);
-    const gigId = await toVerified(f, 0xff);
-    await f.escrow.write.dispute([gigId, 7, keccak256(toHex("item 8 not delivered"))], { account: f.client.account });
-    const sig = await signVerdict(f.escrow.address, f.chainId, gigId, deliveryHash, 8750, 0b01111111, true);
-    await f.escrow.write.submitFinalVerdict([gigId, 8750, 0b01111111, itemResultsHash, sig, report]);
-    const g = await f.escrow.read.getGig([gigId]);
-    expect(g.state).to.equal(State.Accepted);
-    expect((await balances(f)).worker).to.equal(before.worker);
-    expect((await balances(f)).escrow).to.equal(PRICE);
-  });
-  it("dispute rules: only parties, only within 24h, only real items", async () => {
-    const f = await loadFixture(deploy);
-    const gigId = await toVerified(f, 0xff);
-    const r = keccak256(toHex("reason"));
-    await expect(f.escrow.write.dispute([gigId, 0, r], { account: f.stranger.account })).to.be.rejectedWith("NotParty");
-    await expect(f.escrow.write.dispute([gigId, 8, r], { account: f.client.account })).to.be.rejectedWith("InvalidParams");
-    await time.increase(24n * HOUR);
-    await expect(f.escrow.write.dispute([gigId, 0, r], { account: f.client.account })).to.be.rejectedWith("TooLate");
-  });
-
-  it("disputed with no final verdict in 48h -> original (complete) verdict stands, full pay", async () => {
-    const f = await loadFixture(deploy);
-    const before = await balances(f);
-    const gigId = await toVerified(f, 0xff);
-    await f.escrow.write.dispute([gigId, 7, keccak256(toHex("r"))], { account: f.client.account });
-    await expect(f.escrow.write.timeoutRelease([gigId])).to.be.rejectedWith("TooEarly");
-    await time.increase(48n * HOUR + 1n);
-    await f.escrow.write.timeoutRelease([gigId]);
-    expect((await balances(f)).worker - before.worker).to.equal(PRICE);
   });
   it("timeout refund: worker never delivers by deadline + 48h", async () => {
     const f = await loadFixture(deploy);
@@ -246,18 +191,6 @@ describe("SafeGigEscrow", () => {
     const after = await balances(f);
     expect(after.client).to.equal(before.client);
     expect((await f.escrow.read.getGig([1n])).state).to.equal(State.Refunded);
-  });
-
-  it("timeout release: client stalls after verdict -> release by score after window + 48h", async () => {
-    const f = await loadFixture(deploy);
-    const before = await balances(f);
-    const gigId = await toVerified(f, 0xff);
-    await time.increase(24n * HOUR + 48n * HOUR - 10n);
-    await expect(f.escrow.write.timeoutRelease([gigId])).to.be.rejectedWith("TooEarly");
-    await time.increase(10n);
-    await f.escrow.write.timeoutRelease([gigId], { account: f.stranger.account });
-    const after = await balances(f);
-    expect(after.worker - before.worker).to.equal(PRICE);
   });
 
   it("no verdict within 72h of delivery -> refund client", async () => {
@@ -330,11 +263,11 @@ describe("SafeGigEscrow", () => {
     expect(await f.escrow.read.computeScore([0b001, 3])).to.equal(3333);
   });
 
-  it("cannot settle twice", async () => {
+  it("cannot be paid twice: no second verdict or timeout after payment", async () => {
     const f = await loadFixture(deploy);
-    const gigId = await toVerified(f, 0xff);
-    await f.escrow.write.approveRelease([gigId], { account: f.client.account });
-    await expect(f.escrow.write.approveRelease([gigId], { account: f.client.account })).to.be.rejectedWith("WrongState");
+    const gigId = await toVerdict(f, 0xff);
+    const sig = await signVerdict(f.escrow.address, f.chainId, gigId, deliveryHash, 10000, 0xff, false);
+    await expect(f.escrow.write.submitVerdict([gigId, 10000, 0xff, itemResultsHash, sig, report])).to.be.rejectedWith("WrongState");
     await time.increase(100n * HOUR);
     await expect(f.escrow.write.timeoutRelease([gigId])).to.be.rejectedWith("WrongState");
   });
@@ -362,9 +295,8 @@ describe("SafeGigEscrow", () => {
     await escrow.write.acceptGig([1n], { account: worker.account });
     await escrow.write.submitDelivery([1n, deliveryHash, "x"], { account: worker.account });
     const sig = await signVerdict(escrow.address, chainId, 1n, deliveryHash, 10000, 0xff, false);
-    await escrow.write.submitVerdict([1n, 10000, 0xff, itemResultsHash, sig, report]);
     await evil.write.arm([escrow.address, 1n]);
-    await escrow.write.approveRelease([1n], { account: client.account });
+    await escrow.write.submitVerdict([1n, 10000, 0xff, itemResultsHash, sig, report]); // pays out -> token re-enters
     expect(await evil.read.reentered()).to.equal(true);
     expect(await evil.read.reentrySucceeded()).to.equal(false);
     expect(await evil.read.balanceOf([escrow.address])).to.equal(0n);
@@ -384,26 +316,14 @@ describe("SafeGigEscrow verdict report", () => {
 });
 
 describe("SafeGigEscrow stored records (no log scans needed)", () => {
-  it("stores metadata, latest report and dispute reason hashes", async () => {
+  it("stores metadata and the latest report; the dispute functions no longer exist", async () => {
     const f = await loadFixture(deploy);
-    const gigId = await toVerified(f, 0xff);
+    const gigId = await toVerdict(f, 0xff);
     expect(await f.escrow.read.getMetadata([gigId])).to.equal(metadata);
     expect(await f.escrow.read.getReport([gigId])).to.equal(report);
-    const r1 = keccak256(toHex("reason one"));
-    await f.escrow.write.dispute([gigId, 6, r1], { account: f.worker.account });
-    expect(await f.escrow.read.getDisputeReasons([gigId])).to.deep.equal([r1]);
-    const finalReport = JSON.stringify({ final: true, items: "re-checked" });
-    const finalHash = keccak256(toHex(finalReport));
-    const sigFinal = await verifierAccount.signTypedData({
-      domain: { name: "SafeGig", version: "1", chainId: f.chainId, verifyingContract: f.escrow.address },
-      types: { Verdict: [
-        { name: "gigId", type: "uint256" }, { name: "deliveryHash", type: "bytes32" }, { name: "scoreBps", type: "uint16" },
-        { name: "passMask", type: "uint8" }, { name: "itemResultsHash", type: "bytes32" }, { name: "isFinal", type: "bool" },
-      ] },
-      primaryType: "Verdict",
-      message: { gigId, deliveryHash, scoreBps: 10000, passMask: 0xff, itemResultsHash: finalHash, isFinal: true },
-    });
-    await f.escrow.write.submitFinalVerdict([gigId, 10000, 0xff, finalHash, sigFinal, finalReport]);
-    expect(await f.escrow.read.getReport([gigId])).to.equal(finalReport);
+    const names = (f.escrow.abi as readonly { name?: string }[]).map((x) => x.name);
+    for (const gone of ["dispute", "submitFinalVerdict", "approveRelease", "release", "getDisputeReasons"]) {
+      expect(names).to.not.include(gone);
+    }
   });
 });

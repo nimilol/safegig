@@ -114,7 +114,7 @@ function finalize(
 function defaultSummary(items: VerdictItem[], checklist: string[]) {
   const passed = items.filter((i) => i.pass).length;
   const missing = items.filter((i) => !i.pass).map((i) => checklist[i.item - 1]);
-  if (!missing.length) return `All ${items.length} items done. Job complete: full payment.`;
+  if (!missing.length) return `All ${items.length} items done. Job complete: paid in full.`;
   return (
     `Not complete: ${passed} of ${items.length} items done. Fix: ${missing.join("; ")}. ` +
     `Nothing has been paid and the job is open again. Redo it and resubmit.`
@@ -210,55 +210,12 @@ export async function verifyGig(env: VerifierEnv, gigId: bigint, opts: { submit?
   return out;
 }
 
-/** Final re-check after a dispute: re-checks ONLY the disputed items, with new evidence. */
-export async function recheckGig(
-  env: VerifierEnv,
-  gigId: bigint,
-  reasons: string[],
-  opts: { submit?: boolean } = {},
-): Promise<SignedVerdict> {
-  const { publicClient, gig, checklist, meta } = await loadContext(env, gigId, 6);
-  if (gig.state !== 6) throw new VerifyError("Gig is not in Disputed state", 409);
-  const prior = await readLatestReport(publicClient, gigId, env.escrow);
-  if (!prior?.report) throw new VerifyError("Original verdict report not found onchain", 404);
-
-  // Only reasons whose keccak256 matches a DisputeRaised.reasonHash for this gig are used.
-  const reasonHashes = (await publicClient.readContract({ address: env.escrow, abi: escrowAbi, functionName: "getDisputeReasons", args: [gigId] })) as Hex[];
-  const onchainHashes = new Set(reasonHashes.map((h) => h.toLowerCase()));
-  const accepted = reasons.filter((r) => onchainHashes.has(keccak256(toHex(r)).toLowerCase()));
-  if (!accepted.length) throw new VerifyError("No dispute reason matches an onchain reasonHash for this gig", 400);
-  const evidence = accepted.join("\n---\n");
-  const disputed = checklist.map((_, i) => i).filter((i) => (gig.disputeMask >> i) & 1);
-  const delivery = await fetchDelivery(gig.deliveryURI);
-  const { items: rechecked, model } = await runModel(checklist, meta.title, delivery, {
-    onlyItems: disputed.map((i) => i + 1),
-    disputeEvidence: evidence,
-    prior: prior.report.items,
-  });
-
-  const items: VerdictItem[] = prior.report.items.map((it, i) => {
-    if (!disputed.includes(i)) return it;
-    const r = rechecked.find((x) => x.item === i + 1);
-    return r ?? { item: i + 1, pass: false, evidence: "Cannot verify: re-check returned no result for this item." };
-  });
-  const f = finalize(gig, items, `Final re-check of item(s) ${disputed.map((i) => i + 1).join(", ")}. ${defaultSummary(items, checklist)}`, {
-    final: true,
-    recheckedItems: disputed.map((i) => i + 1),
-    disputeReasons: accepted,
-  } as Partial<VerdictReport>);
-  const s = await sign(env, gig, f, true);
-  const out = buildSigned(gig, f, s, true, model, delivery);
-  if (opts.submit) out.submittedTx = await submit(env, gig.id, out);
-  return out;
-}
-
 async function runModel(
   checklist: string[],
   title: string,
   delivery: Delivery,
-  recheck?: { onlyItems: number[]; disputeEvidence: string; prior: VerdictItem[] },
 ) {
-  const want = recheck ? recheck.onlyItems : checklist.map((_, i) => i + 1);
+  const want = checklist.map((_, i) => i + 1);
   if (!delivery.readable) {
     // The AI could not open/watch the work: nothing passes, nothing is paid, the job reopens.
     return {
@@ -267,7 +224,7 @@ async function runModel(
       model: "none (delivery unreadable)",
     };
   }
-  const res = await askModel({ checklist, title, delivery, recheck });
+  const res = await askModel({ checklist, title, delivery });
   const items: VerdictItem[] = want.map((n) => {
     const r = res.items.find((x) => Number(x.item) === n);
     if (!r) return { item: n, pass: false, evidence: "Cannot verify: verifier returned no result for this item." };
@@ -324,7 +281,7 @@ export async function submit(env: VerifierEnv, gigId: bigint, v: SignedVerdict):
   const hash = await wallet.writeContract({
     address: env.escrow,
     abi: escrowAbi,
-    functionName: v.isFinal ? "submitFinalVerdict" : "submitVerdict",
+    functionName: "submitVerdict",
     args: [gigId, v.scoreBps, v.passMask, v.itemResultsHash, v.signature, v.report],
     chain: env.chain,
   });

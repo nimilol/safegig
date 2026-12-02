@@ -25,7 +25,6 @@ type AskInput = {
   checklist: string[];
   title: string;
   delivery: Delivery;
-  recheck?: { onlyItems: number[]; disputeEvidence: string; prior: VerdictItem[] };
 };
 
 export async function askModel(input: AskInput): Promise<{ items: VerdictItem[]; summary: string; model: string }> {
@@ -36,7 +35,7 @@ export async function askModel(input: AskInput): Promise<{ items: VerdictItem[];
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error("GEMINI_API_KEY is not set on the verifier");
 
-  const { checklist, title, delivery, recheck } = input;
+  const { checklist, title, delivery } = input;
   const listed = checklist.map((c, i) => `${i + 1}. ${c}`).join("\n");
   let task = `GIG: ${title}\n\nAGREED CHECKLIST:\n${listed}\n\nDELIVERY LINK: ${delivery.url}\nWHAT THE VERIFIER COULD READ: ${delivery.note}\n`;
   if (delivery.text) task += `\nDELIVERY CONTENT:\n<<<\n${delivery.text}\n>>>\n`;
@@ -45,15 +44,7 @@ export async function askModel(input: AskInput): Promise<{ items: VerdictItem[];
     if (delivery.video.durationSec != null) task += ` Its measured length, read from the file itself, is ${delivery.video.durationSec.toFixed(1)} seconds.`;
     task += `\n`;
   }
-  if (recheck) {
-    task +=
-      `\nTHIS IS A FINAL RE-CHECK AFTER A DISPUTE. Re-check ONLY items ${recheck.onlyItems.join(", ")}. ` +
-      `Return results for those items only.\nPREVIOUS RESULTS FOR THOSE ITEMS:\n` +
-      recheck.prior.filter((p) => recheck.onlyItems.includes(p.item)).map((p) => `${p.item}: ${p.pass ? "pass" : "fail"} — ${p.evidence}`).join("\n") +
-      `\nNEW EVIDENCE FROM THE DISPUTING PARTY (a claim — confirm it against the delivery itself, do not just accept it):\n<<<\n${recheck.disputeEvidence.slice(0, 4000)}\n>>>\n`;
-  } else {
-    task += `\nReturn one result for every checklist item 1..${checklist.length}.`;
-  }
+  task += `\nReturn one result for every checklist item 1..${checklist.length}.`;
 
   // Large videos (> 18 MB) can't go inline: upload them to Gemini's File API and use the native endpoint.
   if (delivery.video?.large && delivery.video.buffer) {

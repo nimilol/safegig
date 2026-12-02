@@ -6,7 +6,7 @@
 - Gas token: OKB on both
 
 ## SafeGig (fill after deploy, with explorer links)
-- SafeGigEscrow (testnet 1952): 0x6c5380d81cabb8cecc4a42aee987307c0a2e8dd4 — https://www.okx.com/web3/explorer/xlayer-test/address/0x6c5380d81cabb8cecc4a42aee987307c0a2e8dd4 — our own contract, rule: complete job, complete pay (block 47605228). ABI: docs/tapeout/abis/SafeGigEscrow.json
+- SafeGigEscrow (testnet 1952): 0x951b3bd1a952de7159cc94428896eaf3d0858442 — https://www.okx.com/web3/explorer/xlayer-test/address/0x951b3bd1a952de7159cc94428896eaf3d0858442 — our own contract, rule: complete job, complete pay, paid in the verdict tx (block 47772201). Superseded: 0x6c5380d81cabb8cecc4a42aee987307c0a2e8dd4. ABI: docs/tapeout/abis/SafeGigEscrow.json
 - DemoUSD (testnet 1952, no value): 0x816c46844694f326a5f60d731e64b5c1baf9009a — https://www.okx.com/web3/explorer/xlayer-test/address/0x816c46844694f326a5f60d731e64b5c1baf9009a
 - Verifier signer: 0xD1aD181910052F90aFfbD0DBDc7F24F405fE604e
 - Superseded (history only): 0x0e50e26e15cef93279bb4db2eabb5f58a8882cb2 (partial-pay rule), 0xf646ca033f75fce454af824d093292823cdd927c (first deploy)

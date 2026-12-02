@@ -51,7 +51,5 @@ export const State = {
   Paid: 7, PartiallyPaid: 8, Refunded: 9, Cancelled: 10,
 } as const;
 
-export const DISPUTE_WINDOW = 24 * 3600;
 export const GRACE = 48 * 3600;
 export const VERDICT_TIMEOUT = 72 * 3600;
-export const FINAL_VERDICT_TIMEOUT = 48 * 3600;

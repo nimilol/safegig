@@ -15,11 +15,10 @@ so small gigs stall on "send first, I go pay you after". Most escrows are all-or
 2. The client locks the full price in SafeGigEscrow on X Layer. The worker sees the locked balance before starting.
 3. The worker delivers a link. It is hashed and stored onchain.
 4. The AI verifier checks only the agreed checklist: per item pass/fail, with one line of evidence. It signs the verdict (EIP-712).
-5. Complete job, complete pay: every item must pass, then the worker gets 100%. Anything missing, or anything the AI can't open
+5. Complete job, complete pay: every item must pass, then the worker gets 100% in the same transaction (no approval, no waiting). Anything missing, or anything the AI can't open
    (e.g. a video posted on X), pays nothing; the AI says what to fix and the job reopens so anyone can deliver it.
    The AI watches videos (Google Drive / .mp4) and checks length with a tolerance (30 s → 27–34.5 s).
-6. Either side can dispute one named item within 24h. The AI re-checks only that item, once. That re-check is final.
-7. Timeouts mean nobody can stall forever.
+6. Timeouts mean nobody can stall forever: no delivery by the deadline, or no verdict in 72h → the client is refunded.
 
 ## Target users and how we reach them
 - **Who:** freelance designers, video editors, developers and social-media creators, plus the small businesses and individuals who hire
@@ -31,7 +30,7 @@ so small gigs stall on "send first, I go pay you after". Most escrows are all-or
 ## How SafeGig uses TapeOut / X Layer: in-circuit vs off-circuit
 | Part | Where |
 |---|---|
-| Escrow, state machine, dispute window, timeouts | Onchain: our own SafeGigEscrow on X Layer |
+| Escrow, state machine, instant payout, timeouts | Onchain: our own SafeGigEscrow on X Layer |
 | Payout split from checklist bits | Onchain in SafeGigEscrow, and the same rule as a TapeOut NAND/LATCH circuit (236 NAND, verified on all 256 inputs). Taped out as **circuit 5.2.461** (CircuitWill #461, X Layer mainnet). The escrow computes the same rule itself; it doesn't call the circuit |
 | Verdict authenticity (signer + gig + delivery + score + report hash) | Onchain EIP-712 check |
 | Gig records: checklist, delivery, verdict report with evidence, payouts | Onchain events on X Layer |
@@ -45,7 +44,7 @@ Honesty notes:
 
 ## Links (fill from PROOF.md)
 - Public URL: https://safegig-nimilols-projects.vercel.app
-- SafeGigEscrow (X Layer testnet 1952): 0x6c5380d81cabb8cecc4a42aee987307c0a2e8dd4 — https://www.okx.com/web3/explorer/xlayer-test/address/0x6c5380d81cabb8cecc4a42aee987307c0a2e8dd4
+- SafeGigEscrow (X Layer testnet 1952): 0x951b3bd1a952de7159cc94428896eaf3d0858442 — https://www.okx.com/web3/explorer/xlayer-test/address/0x951b3bd1a952de7159cc94428896eaf3d0858442
 - Demo gigs: https://safegig-nimilols-projects.vercel.app/gig/1 (video) and https://safegig-nimilols-projects.vercel.app/gig/2 (landing page) — all transactions listed in PROOF.md / DEPLOYMENTS.md
 - Payout circuit: **5.2.461** on processor 0x099004aaf7142fb7ad849c4714cf943583bca773 (X Layer mainnet) — tape-out tx https://www.oklink.com/xlayer/tx/0xa171baf493e8e89a2ffa458d7fb09d6f3351b25cf596169b64079efa8e6744fc
 - GitHub: github.com/nimilol/safegig (make it public)
@@ -66,8 +65,8 @@ pays only for a complete job — the AI must see the work, and every item must p
   Drive or .mp4". **Nothing paid.** The job is open again.
 - Worker delivers the **20 s video** (`/demo/safegig-promo-20s.mp4`): the AI watches it, 3 items pass, length fails ("20 s,
   accepted 27–34.5 s"). **Still nothing paid.** Show the red "what to fix" box.
-- Worker delivers the **31 s video** (`/demo/safegig-promo-31s.mp4`): all 4 items pass. Client clicks **Accept verdict & pay out**:
-  **100 dUSD to the worker**. Open the transaction on the OKX explorer.
+- Worker delivers the **31 s video** (`/demo/safegig-promo-31s.mp4`): all 4 items pass, and the
+  **100 dUSD goes to the worker in that same transaction**: nobody clicks "approve", nobody waits. Open the transaction on the OKX explorer.
 
 **2:30–3:00 · TapeOut proof on screen.** Show PROOF.md and the explorer:
 - the SafeGigEscrow address

@@ -10,8 +10,8 @@ import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
 /// @title SafeGigEscrow
 /// @notice Escrow for creator / freelancer gigs on X Layer. The client locks the full
 ///         price before work starts. An off-chain AI verifier checks the delivery against
-///         the agreed checklist (max 8 items) and signs a verdict (EIP-712). This contract
-///         pays the worker price * scoreBps / 10000 and refunds the client the rest.
+///         the agreed checklist (max 8 items) and signs a verdict (EIP-712). A complete
+///         verdict pays the worker 100% at once; anything less pays nothing and reopens the gig.
 /// @dev    No owner, no admin, no upgrade path: funds only move by the rules below.
 ///         UNAUDITED — hackathon build, demo funds only.
 ///
@@ -24,16 +24,15 @@ import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
 ///         (scoreBps == 10000). Any lower verdict — including items the AI could not open or
 ///         watch — REJECTS the delivery: no money moves, the AI's report stays onchain as
 ///         feedback, and the gig reopens (open gigs go back to anyone; a named worker may redo it).
+///         A complete verdict pays the worker in the same transaction (no dispute step, no approval).
 contract SafeGigEscrow is ReentrancyGuard, EIP712 {
     using SafeERC20 for IERC20;
 
     // ------------------------------------------------------------------ constants
     uint256 public constant MAX_ITEMS = 8;
     uint256 public constant BPS = 10_000;
-    uint256 public constant DISPUTE_WINDOW = 24 hours;
     uint256 public constant GRACE = 48 hours;
     uint256 public constant VERDICT_TIMEOUT = 72 hours;
-    uint256 public constant FINAL_VERDICT_TIMEOUT = 48 hours;
 
     bytes32 public constant VERDICT_TYPEHASH = keccak256(
         "Verdict(uint256 gigId,bytes32 deliveryHash,uint16 scoreBps,uint8 passMask,bytes32 itemResultsHash,bool isFinal)"
@@ -46,10 +45,10 @@ contract SafeGigEscrow is ReentrancyGuard, EIP712 {
         Funded,
         Accepted,
         Delivered,
-        Verified,
-        Disputed,
+        Verified, // unused since v3: a complete verdict pays at once
+        Disputed, // unused since v3: no dispute step
         Paid,
-        PartiallyPaid,
+        PartiallyPaid, // unused: complete job, complete pay
         Refunded,
         Cancelled
     }
@@ -64,7 +63,7 @@ contract SafeGigEscrow is ReentrancyGuard, EIP712 {
         uint64 disputedAt;
         uint8 itemCount;
         uint8 passMask;
-        uint8 disputeMask;
+        uint8 disputeMask; // unused since v3 (no dispute step); kept so the struct layout stays stable
         uint16 scoreBps;
         bool finalized;
         State state;
@@ -83,7 +82,6 @@ contract SafeGigEscrow is ReentrancyGuard, EIP712 {
     ///      event scans impractical, so the UI and verifier read these with plain view calls.
     mapping(uint256 => string) private _metadata; // agreed terms + checklist JSON
     mapping(uint256 => string) private _report; // latest verifier report JSON
-    mapping(uint256 => bytes32[]) private _disputeReasons; // reasonHash per dispute() call
     mapping(uint256 => bool) private _openGig; // created with worker == address(0)
     mapping(uint256 => uint256) private _rejections; // incomplete deliveries so far
 
@@ -107,7 +105,6 @@ contract SafeGigEscrow is ReentrancyGuard, EIP712 {
     event VerdictSubmitted(
         uint256 indexed gigId, uint16 scoreBps, uint8 passMask, bytes32 itemResultsHash, bool isFinal, string report
     );
-    event DisputeRaised(uint256 indexed gigId, address indexed by, uint8 itemIndex, bytes32 reasonHash);
     event GigPaid(uint256 indexed gigId, address indexed worker, uint256 workerAmount, uint256 clientAmount, uint16 scoreBps);
     event GigRefunded(uint256 indexed gigId, address indexed client, uint256 amount);
     event GigCancelled(uint256 indexed gigId);
@@ -118,7 +115,6 @@ contract SafeGigEscrow is ReentrancyGuard, EIP712 {
     error InvalidParams();
     error NotClient();
     error NotWorker();
-    error NotParty();
     error WrongState(State actual);
     error TooLate();
     error TooEarly();
@@ -144,10 +140,6 @@ contract SafeGigEscrow is ReentrancyGuard, EIP712 {
 
     function getReport(uint256 gigId) external view returns (string memory) {
         return _report[gigId];
-    }
-
-    function getDisputeReasons(uint256 gigId) external view returns (bytes32[] memory) {
-        return _disputeReasons[gigId];
     }
 
     function isOpenGig(uint256 gigId) external view returns (bool) {
@@ -270,6 +262,9 @@ contract SafeGigEscrow is ReentrancyGuard, EIP712 {
     ///         verdict signed by the authorised `verifier` key is accepted. The signature
     ///         is bound to (chainId, this contract, gigId, deliveryHash, score, bits) so it
     ///         cannot be replayed to another gig, delivery or chain.
+    ///         COMPLETE (every item passed) -> the worker is paid 100% in this same transaction.
+    ///         No dispute window, no client approval: the AI saw the work and it matched the
+    ///         checklist both sides agreed. Anything less -> rejected, nothing paid, gig reopens.
     function submitVerdict(
         uint256 gigId,
         uint16 scoreBps,
@@ -277,7 +272,7 @@ contract SafeGigEscrow is ReentrancyGuard, EIP712 {
         bytes32 itemResultsHash,
         bytes calldata signature,
         string calldata report
-    ) external {
+    ) external nonReentrant {
         Gig storage g = _gigs[gigId];
         if (g.state != State.Delivered) revert WrongState(g.state);
         if (keccak256(bytes(report)) != itemResultsHash) revert BadReport();
@@ -289,77 +284,16 @@ contract SafeGigEscrow is ReentrancyGuard, EIP712 {
         _report[gigId] = report;
         emit VerdictSubmitted(gigId, scoreBps, passMask, itemResultsHash, false, report);
         if (scoreBps == BPS) {
-            g.state = State.Verified; // complete: dispute window, then full payment
+            g.finalized = true;
+            _settle(gigId, g); // complete job, complete pay: 100% to the worker, now
         } else {
             _reject(gigId, g); // incomplete: nothing paid, gig reopens
         }
     }
 
-    /// @notice Client or worker disputes ONE named checklist item (call again to add more),
-    ///         within 24h of the verdict. The AI then re-checks only the disputed items.
-    function dispute(uint256 gigId, uint8 itemIndex, bytes32 reasonHash) external {
-        Gig storage g = _gigs[gigId];
-        if (msg.sender != g.client && msg.sender != g.worker) revert NotParty();
-        if (g.state != State.Verified && g.state != State.Disputed) revert WrongState(g.state);
-        if (block.timestamp >= g.verdictAt + DISPUTE_WINDOW) revert TooLate();
-        if (itemIndex >= g.itemCount || reasonHash == bytes32(0)) revert InvalidParams();
-        g.disputeMask |= uint8(1 << itemIndex);
-        _disputeReasons[gigId].push(reasonHash);
-        if (g.state == State.Verified) {
-            g.state = State.Disputed;
-            g.disputedAt = uint64(block.timestamp);
-        }
-        emit DisputeRaised(gigId, msg.sender, itemIndex, reasonHash);
-    }
-
-    /// @notice Final re-check verdict after a dispute. Final for this gig — settles at once.
-    function submitFinalVerdict(
-        uint256 gigId,
-        uint16 scoreBps,
-        uint8 passMask,
-        bytes32 itemResultsHash,
-        bytes calldata signature,
-        string calldata report
-    ) external nonReentrant {
-        Gig storage g = _gigs[gigId];
-        if (g.state != State.Disputed) revert WrongState(g.state);
-        if (keccak256(bytes(report)) != itemResultsHash) revert BadReport();
-        _checkVerdict(g, gigId, scoreBps, passMask, itemResultsHash, true, signature);
-        g.scoreBps = scoreBps;
-        g.passMask = passMask;
-        g.itemResultsHash = itemResultsHash;
-        g.verdictAt = uint64(block.timestamp);
-        _report[gigId] = report;
-        emit VerdictSubmitted(gigId, scoreBps, passMask, itemResultsHash, true, report);
-        if (scoreBps == BPS) {
-            g.finalized = true;
-            _settle(gigId, g); // re-check confirms the job is complete: full payment
-        } else {
-            _reject(gigId, g); // re-check found it incomplete: nothing paid, gig reopens
-        }
-    }
-
-    /// @notice Client accepts the verdict early (skips the 24h dispute window) and pays out.
-    function approveRelease(uint256 gigId) external nonReentrant {
-        Gig storage g = _gigs[gigId];
-        if (msg.sender != g.client) revert NotClient();
-        if (g.state != State.Verified) revert WrongState(g.state);
-        _settle(gigId, g);
-    }
-
-    /// @notice Anyone, after the 24h dispute window with no dispute: pay out by score.
-    function release(uint256 gigId) external nonReentrant {
-        Gig storage g = _gigs[gigId];
-        if (g.state != State.Verified) revert WrongState(g.state);
-        if (block.timestamp < g.verdictAt + DISPUTE_WINDOW) revert TooEarly();
-        _settle(gigId, g);
-    }
-
     /// @notice Anyone. Stops either side stalling forever:
-    ///  - Funded/Accepted, no delivery by deadline + 48h          -> refund client
-    ///  - Delivered, no verdict within 72h of delivery             -> refund client
-    ///  - Verified, no dispute, dispute window + 48h passed        -> release by score
-    ///  - Disputed, no final verdict within 48h of the dispute     -> original verdict stands
+    ///  - Funded/Accepted, no delivery by deadline + 48h   -> refund client
+    ///  - Delivered, no verdict within 72h of delivery      -> refund client
     function timeoutRelease(uint256 gigId) external nonReentrant {
         Gig storage g = _gigs[gigId];
         State s = g.state;
@@ -369,12 +303,6 @@ contract SafeGigEscrow is ReentrancyGuard, EIP712 {
         } else if (s == State.Delivered) {
             if (block.timestamp <= uint256(g.deliveredAt) + VERDICT_TIMEOUT) revert TooEarly();
             _refund(gigId, g);
-        } else if (s == State.Verified) {
-            if (block.timestamp < uint256(g.verdictAt) + DISPUTE_WINDOW + GRACE) revert TooEarly();
-            _settle(gigId, g);
-        } else if (s == State.Disputed) {
-            if (block.timestamp <= uint256(g.disputedAt) + FINAL_VERDICT_TIMEOUT) revert TooEarly();
-            _settle(gigId, g);
         } else {
             revert WrongState(s);
         }
@@ -404,8 +332,6 @@ contract SafeGigEscrow is ReentrancyGuard, EIP712 {
         g.deliveryHash = bytes32(0);
         g.deliveryURI = "";
         g.deliveredAt = 0;
-        g.disputeMask = 0;
-        g.disputedAt = 0;
         if (_openGig[gigId]) {
             g.worker = address(0); // back to the public: anyone (including this worker) can take it
             g.state = State.Funded;
@@ -415,20 +341,12 @@ contract SafeGigEscrow is ReentrancyGuard, EIP712 {
         emit DeliveryRejected(gigId, worker, g.scoreBps, n);
     }
 
-    /// @dev Checks-effects-interactions: state is final before any transfer.
+    /// @dev Complete verdict only. Checks-effects-interactions: state is final before the transfer.
     function _settle(uint256 gigId, Gig storage g) internal {
         uint256 price = g.price;
-        uint256 workerAmount = (price * g.scoreBps) / BPS;
-        uint256 clientAmount = price - workerAmount;
-        if (workerAmount == 0) {
-            g.state = State.Refunded;
-            emit GigRefunded(gigId, g.client, clientAmount);
-        } else {
-            g.state = workerAmount == price ? State.Paid : State.PartiallyPaid;
-            emit GigPaid(gigId, g.worker, workerAmount, clientAmount, g.scoreBps);
-        }
-        if (workerAmount > 0) token.safeTransfer(g.worker, workerAmount);
-        if (clientAmount > 0) token.safeTransfer(g.client, clientAmount);
+        g.state = State.Paid;
+        emit GigPaid(gigId, g.worker, price, 0, g.scoreBps);
+        token.safeTransfer(g.worker, price);
     }
 
     function _refund(uint256 gigId, Gig storage g) internal {

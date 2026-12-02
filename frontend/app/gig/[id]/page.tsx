@@ -38,7 +38,7 @@ export default function GigPage() {
   const reportMatches = verdict?.raw ? keccak256(toHex(verdict.raw)) === gig.itemResultsHash : false;
   const me = address?.toLowerCase();
   const role = me === gig.client.toLowerCase() ? "client" : me && me === gig.worker.toLowerCase() ? "worker" : null;
-  const locked = gig.state >= State.Funded && gig.state <= State.Disputed;
+  const locked = gig.state >= State.Funded && gig.state <= State.Delivered;
   const checklist = meta?.checklist ?? [];
   const resultFor = (i: number) => report?.items.find((x) => x.item === i + 1);
   // A rejected delivery leaves its report onchain while the gig is open again.
@@ -114,7 +114,6 @@ export default function GigPage() {
             <ol className="mt-4 divide-y divide-line">
               {checklist.map((item, i) => {
                 const r = resultFor(i);
-                const disputed = (gig.disputeMask >> i) & 1;
                 return (
                   <li key={i} className="flex gap-3 py-3">
                     <span
@@ -128,7 +127,6 @@ export default function GigPage() {
                     <div className="min-w-0">
                       <p className="font-medium">{item}</p>
                       {r && <p className={`mt-0.5 text-sm ${r.pass ? "text-muted" : "text-vermillion"}`}>{r.evidence}</p>}
-                      {disputed ? <p className="mt-1 text-xs font-semibold text-vermillion">Disputed{report?.recheckedItems?.includes(i + 1) ? " · re-checked (final)" : ""}</p> : null}
                     </div>
                   </li>
                 );
@@ -158,16 +156,10 @@ export default function GigPage() {
           {verdict && report && (
             <section className="card p-5">
               <div className="flex items-baseline justify-between gap-3">
-                <h2 className="font-display text-xl font-semibold">{lastRejected ? "AI verdict (last delivery, rejected)" : "AI verdict"} {verdict.isFinal && <span className="ml-1 rounded bg-vermillion-soft px-2 py-0.5 text-xs font-semibold text-vermillion">final re-check</span>}</h2>
+                <h2 className="font-display text-xl font-semibold">{lastRejected ? "AI verdict (last delivery, rejected)" : "AI verdict"}</h2>
                 <span className={`font-display text-2xl font-semibold ${report.scoreBps === 10000 ? "text-bottle" : "text-vermillion"}`}>{report.scoreBps === 10000 ? "Complete" : "Not complete"}</span>
               </div>
               <p className="mt-2 text-sm">{report.summary}</p>
-              {report.disputeReasons?.length ? (
-                <div className="mt-3 rounded-lg bg-bone/60 p-3 text-sm">
-                  <p className="eyebrow mb-1">Dispute evidence considered</p>
-                  {report.disputeReasons.map((r, i) => <p key={i} className="text-muted">“{r}”</p>)}
-                </div>
-              ) : null}
               <dl className="mt-4 grid gap-2 text-xs sm:grid-cols-[150px_1fr]">
                 <dt className="text-muted">Signed by verifier</dt>
                 <dd className="break-all font-mono">{verifier as string}</dd>

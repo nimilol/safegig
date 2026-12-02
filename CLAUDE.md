@@ -30,7 +30,7 @@ Not complete or not viewable = nothing paid, job reopens. Never delivered = mone
   (gitignored). Never commit keys.
 
 ## TapeOut facts (fill from docs/tapeout/)
-- Escrow contract: 0x6c5380d81cabb8cecc4a42aee987307c0a2e8dd4 (testnet 1952) — deployments/1952.json
+- Escrow contract: 0x951b3bd1a952de7159cc94428896eaf3d0858442 (testnet 1952, block 47772201) — deployments/1952.json
 - Payout circuit: **5.2.461** taped out on X Layer mainnet (tx 0xa171baf493e8e89a2ffa458d7fb09d6f3351b25cf596169b64079efa8e6744fc)
 - Processor: CircuitWill #461 0x099004aaf7142fb7ad849c4714cf943583bca773
 - Escrow computes the same payout rule itself; it does not call the circuit (no evaluation ABI in docs/tapeout/)
@@ -64,12 +64,11 @@ Not complete or not viewable = nothing paid, job reopens. Never delivered = mone
   worker). Any lower verdict rejects the delivery onchain and reopens the gig.
   The AI must see the work itself (videos up to 200 MB: Drive/.mp4, >18 MB via
   Gemini File API; X/IG/TikTok/YouTube refused).
-- Dispute: 24 hours after a verdict, either side may dispute by
-  naming a specific checklist item. AI re-checks only those items.
-  That re-check is final.
-- Timeout: if the payer stalls after a verdict, funds auto-release
-  after the dispute window + 48h grace. If the worker never
-  delivers by the deadline + grace, refund the client.
+- Instant payout (owner's rule, 2 Dec 2026): a complete verdict pays the
+  worker 100% in the SAME transaction as the verdict. No dispute step,
+  no client approval, no waiting. (The 24h dispute flow was removed.)
+- Timeout: if the worker never delivers by the deadline + 48h grace, or
+  no verdict lands within 72h of delivery, anyone can refund the client.
 
 ## Working style
 - Plan before coding on any new feature.

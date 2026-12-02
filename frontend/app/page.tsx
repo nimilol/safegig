@@ -33,7 +33,7 @@ export default function Home() {
           </p>
           <p className="mt-3 text-muted">
             No half payments: the AI must see the work itself (it watches videos) and every item must pass.
-            Either side may dispute one named item within 24h.
+            When every item passes, the worker is paid in the same transaction. No dispute step, no waiting.
           </p>
         </div>
       </section>

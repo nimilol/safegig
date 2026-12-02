@@ -4,7 +4,7 @@ import { keccak256, toHex, zeroAddress } from "viem";
 import { useAccount, usePublicClient } from "wagmi";
 import { escrowAbi, tokenAbi } from "@/lib/abi";
 import {
-  activeChain, DISPUTE_WINDOW, ESCROW_ADDRESS, FINAL_VERDICT_TIMEOUT, GRACE, State, TOKEN_ADDRESS, VERDICT_TIMEOUT, explorerTx,
+  activeChain, ESCROW_ADDRESS, GRACE, State, TOKEN_ADDRESS, VERDICT_TIMEOUT, explorerTx,
 } from "@/lib/config";
 import type { OnchainGig } from "@/lib/gigs";
 import { fmtAmount, fmtTime, relative } from "@/lib/format";
@@ -31,24 +31,15 @@ export function GigActions({ gig, checklist, role, onDone }: Props) {
   const [busy, setBusy] = useState(false);
   const [deliveryUrl, setDeliveryUrl] = useState("");
   const [deliveryNote, setDeliveryNote] = useState("");
-  const [disputeItem, setDisputeItem] = useState(0);
-  const [disputeReason, setDisputeReason] = useState("");
-  const [recheckReason, setRecheckReason] = useState("");
   const [apiState, setApiState] = useState<{ state: "idle" | "running" | "done" | "error"; msg?: string; tx?: string }>({ state: "idle" });
 
-  const reasonKey = `safegig:dispute:${ESCROW_ADDRESS}:${gig.id}`;
   const walledHint = (() => {
     try { return walledSite(new URL(deliveryUrl.trim()).hostname); } catch { return null; }
   })();
-  useEffect(() => {
-    try { const saved = localStorage.getItem(reasonKey); if (saved) setRecheckReason(saved); } catch { /* storage unavailable */ }
-  }, [reasonKey]);
 
   const s = gig.state;
   const wrongChain = isConnected && chainId !== activeChain.id;
   const isOpenGig = gig.worker === zeroAddress;
-  const verdictAt = Number(gig.verdictAt);
-  const inDisputeWindow = s === State.Verified && now < verdictAt + DISPUTE_WINDOW;
 
   async function act(label: string, fn: () => Promise<unknown>) {
     setBusy(true);
@@ -81,19 +72,11 @@ export function GigActions({ gig, checklist, role, onDone }: Props) {
       const res = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
       const j = await res.json();
       if (!res.ok) throw new Error(j.error || `HTTP ${res.status}`);
-      setApiState({ state: "done", msg: j.scoreBps === 10000 ? "Verdict signed and recorded onchain: job complete, full payment approved" : "Verdict signed and recorded onchain: not complete, nothing paid, job reopened", tx: j.submittedTx });
+      setApiState({ state: "done", msg: j.scoreBps === 10000 ? "Job complete: the worker was paid in full in this transaction." : "Not complete: nothing paid. The AI's notes are below and the job is open again.", tx: j.submittedTx });
       onDone();
     } catch (e: any) {
       setApiState({ state: "error", msg: e.message });
     }
-  }
-
-  async function dispute() {
-    if (disputeReason.trim().length < 10) { setApiState({ state: "error", msg: "Say which item the AI got wrong and why (at least 10 characters)." }); return; }
-    const reason = disputeReason.trim();
-    try { localStorage.setItem(reasonKey, reason); } catch { /* storage unavailable */ }
-    setRecheckReason(reason);
-    await write(`Dispute item ${disputeItem + 1}`, "dispute", [gig.id, disputeItem, keccak256(toHex(reason))]);
   }
 
   // ---------- which actions apply now
@@ -142,7 +125,7 @@ export function GigActions({ gig, checklist, role, onDone }: Props) {
   if (s === State.Delivered) {
     blocks.push(
       <div key="verify" className="space-y-2">
-        <p className="text-sm">Delivery is in. The AI opens and checks the actual work (it watches videos) against every checklist item. Complete = full pay. Anything missing or unviewable = nothing paid, and the job reopens.</p>
+        <p className="text-sm">Delivery is in. The AI opens and checks the actual work (it watches videos) against every checklist item. Complete = the worker is paid in full at once, no extra step. Anything missing or unviewable = nothing paid, and the job reopens.</p>
         <button className="btn-primary w-full" disabled={apiState.state === "running"} onClick={() => callApi("/api/verify", { gigId: gig.id.toString() }, "AI is checking the delivery…")}>
           {apiState.state === "running" ? "Checking…" : "Run AI verification"}
         </button>
@@ -150,56 +133,15 @@ export function GigActions({ gig, checklist, role, onDone }: Props) {
       </div>,
     );
   }
-  if (s === State.Verified) {
-    if (role === "client") {
-      blocks.push(
-        <div key="approve" className="space-y-2">
-          <button className="btn-primary w-full" disabled={busy} onClick={() => write("Approve & release", "approveRelease", [gig.id])}>Accept verdict & pay out now</button>
-        </div>,
-      );
-    }
-    if (!inDisputeWindow) {
-      blocks.push(<button key="release" className="btn-primary w-full" disabled={busy} onClick={() => write("Release by score", "release", [gig.id])}>Release payout</button>);
-    }
-    if (inDisputeWindow && role) {
-      blocks.push(
-        <div key="dispute" className="space-y-2 rounded-lg border border-vermillion/30 p-3">
-          <p className="text-sm font-semibold text-vermillion">Dispute — name one item</p>
-          <select className="input" value={disputeItem} onChange={(e) => setDisputeItem(Number(e.target.value))}>
-            {checklist.map((c, i) => <option key={i} value={i}>{i + 1}. {c.slice(0, 60)}</option>)}
-          </select>
-          <textarea className="input min-h-[72px]" placeholder="Why the AI got this item wrong — point to where it is in the delivery." value={disputeReason} onChange={(e) => setDisputeReason(e.target.value)} />
-          <button className="btn-accent w-full" disabled={busy} onClick={dispute}>Raise dispute</button>
-          <p className="text-xs text-muted">Open until {fmtTime(verdictAt + DISPUTE_WINDOW)}. The AI then re-checks only disputed items, once. That re-check is final.</p>
-        </div>,
-      );
-    }
-    if (inDisputeWindow && !role) blocks.push(<p key="wait" className="text-sm text-muted">Dispute window open until {fmtTime(verdictAt + DISPUTE_WINDOW)}; after that anyone can release.</p>);
-  }
-  if (s === State.Disputed) {
-    blocks.push(
-      <div key="recheck" className="space-y-2">
-        <p className="text-sm">Disputed. The final re-check covers only the disputed items, using the reason given onchain.</p>
-        <textarea className="input min-h-[72px]" placeholder="Paste the exact dispute reason (it must match the hash recorded onchain)" value={recheckReason} onChange={(e) => setRecheckReason(e.target.value)} />
-        <button className="btn-accent w-full" disabled={apiState.state === "running" || !recheckReason.trim()} onClick={() => callApi("/api/recheck", { gigId: gig.id.toString(), reasons: [recheckReason.trim()] }, "AI is re-checking the disputed items…")}>
-          {apiState.state === "running" ? "Re-checking…" : "Run final re-check"}
-        </button>
-        <p className="text-xs text-muted">If no final verdict lands by {fmtTime(Number(gig.disputedAt) + FINAL_VERDICT_TIMEOUT)}, the original verdict stands.</p>
-      </div>,
-    );
-  }
-
   // Timeout paths — available to anyone once due
   const timeoutDue =
     ((s === State.Funded || s === State.Accepted) && now > Number(gig.deadline) + GRACE) ? "No delivery by deadline + 48h → refund the client" :
-    (s === State.Delivered && now > Number(gig.deliveredAt) + VERDICT_TIMEOUT) ? "No verdict within 72h → refund the client" :
-    (s === State.Verified && now >= verdictAt + DISPUTE_WINDOW + GRACE) ? "Client stalled → release by score" :
-    (s === State.Disputed && now > Number(gig.disputedAt) + FINAL_VERDICT_TIMEOUT) ? "No final verdict in 48h → original verdict stands" : null;
+    (s === State.Delivered && now > Number(gig.deliveredAt) + VERDICT_TIMEOUT) ? "No verdict within 72h → refund the client" : null;
   if (timeoutDue) {
     blocks.push(
       <div key="timeout" className="space-y-2">
         <p className="text-sm">{timeoutDue}</p>
-        <button className="btn-ghost w-full" disabled={busy} onClick={() => write("Timeout settle", "timeoutRelease", [gig.id])}>Settle by timeout rule</button>
+        <button className="btn-ghost w-full" disabled={busy} onClick={() => write("Timeout refund", "timeoutRelease", [gig.id])}>Refund by timeout rule</button>
       </div>,
     );
   }
@@ -209,7 +151,7 @@ export function GigActions({ gig, checklist, role, onDone }: Props) {
     <section className="card p-5">
       <h3 className="eyebrow mb-3">{settled ? "Closed" : "Next step"}</h3>
       {settled ? (
-        <p className="text-sm text-muted">This gig is settled onchain. The record — checklist, delivery, verdict and payout — stays on X Layer.</p>
+        <p className="text-sm text-muted">{s === State.Paid ? "Job complete: the worker was paid in full the moment the AI verified it. " : ""}This gig is settled onchain. The record (checklist, delivery, verdict and payout) stays on X Layer.</p>
       ) : !isConnected && blocks.length === 0 ? (
         <p className="text-sm text-muted">Connect your wallet to act on this gig.</p>
       ) : wrongChain ? (

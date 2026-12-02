@@ -1,9 +1,9 @@
 {
   "chainId": 1952,
-  "escrow": "0x6c5380d81cabb8cecc4a42aee987307c0a2e8dd4",
+  "escrow": "0x951b3bd1a952de7159cc94428896eaf3d0858442",
   "token": "0x816c46844694f326a5f60d731e64b5c1baf9009a",
   "verifier": "0xD1aD181910052F90aFfbD0DBDc7F24F405fE604e",
   "deployer": "0x51981b34b8ea1246a276334ee490cafb5c1c0c0f",
-  "deployBlock": 47605228,
-  "deployedAt": "2026-11-30T18:41:14.014Z"
+  "deployBlock": 47772201,
+  "deployedAt": "2026-12-02T17:04:04.456Z"
 }

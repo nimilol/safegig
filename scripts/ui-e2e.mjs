@@ -1,7 +1,8 @@
 // Drives the real SafeGig UI in Chromium with an injected EIP-1193 test wallet backed by the
 // testnet-only demo keys (signing happens in Node; the browser only sees a provider).
-// Flow: client creates + funds -> worker accepts + delivers -> AI verify -> worker disputes ->
-// final re-check -> both sides see the breakdown.
+// Flow: client creates + funds -> worker accepts + delivers -> AI verify. A complete verdict pays
+// the worker in the same transaction (no dispute step); an incomplete one reopens the gig.
+// DELIVERY_URL should be a delivery that meets every checklist item to see the paid path.
 // Usage: APP=http://127.0.0.1:3000 RPC=http://127.0.0.1:8545 DELIVERY_URL=... node scripts/ui-e2e.mjs
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || "playwright");
@@ -125,37 +126,23 @@ console.log("✔ worker accepted + delivered via UI");
 // ---- anyone: run AI verification
 await W.page.reload(); await connect(W.page).catch(() => {});
 await W.page.getByRole("button", { name: "Run AI verification" }).click();
-await waitText(W.page, "Verdict signed and recorded onchain", 180000);
+await waitText(W.page, /Job complete: the worker was paid in full|Not complete: nothing paid/, 180000);
 await W.page.reload(); await connect(W.page).catch(() => {});
 await waitText(W.page, "matches the report onchain");
-const score1 = await W.page.locator("h2:has-text('AI verdict') + span, section:has(h2:has-text('AI verdict')) .text-2xl").first().textContent();
+const score1 = await W.page.locator("section:has(h2:has-text('AI verdict')) .text-2xl").first().textContent();
 console.log(`✔ AI verdict onchain: ${score1}`);
 await shot(W.page, "2-worker-verdict");
 
-// ---- worker disputes item 4, then final re-check
-await W.page.locator("select").selectOption("3");
-await W.page.fill("textarea", "Item 4: I believe the Instagram link is on the page — please check the contact section again.");
-await W.page.getByRole("button", { name: "Raise dispute" }).click();
-await waitText(W.page, "confirmed onchain");
-await W.page.reload(); await connect(W.page).catch(() => {});
-await W.page.getByRole("button", { name: "Run final re-check" }).click();
-await waitText(W.page, "Verdict signed and recorded onchain", 180000);
-await W.page.reload(); await connect(W.page).catch(() => {});
-await waitText(W.page, "final re-check");
-await waitText(W.page, "Payout (paid onchain)");
-console.log("✔ dispute + final re-check settled via UI");
-await shot(W.page, "3-worker-final");
-
-// ---- client sees the same breakdown
+// ---- client sees the same result, with no dispute or approval step
 await C.page.reload(); await connect(C.page).catch(() => {});
-await waitText(C.page, "Payout (paid onchain)");
-const breakdown = await C.page.locator("section:has(h3:has-text('Payout')) dl").textContent();
-console.log(`✔ client sees breakdown: ${breakdown.replace(/\s+/g, " ")}`);
-await shot(C.page, "4-client-final");
+await waitText(C.page, "Payout");
+const payout = await C.page.locator("section:has(h3:has-text('Payout'))").textContent();
+console.log(`✔ client sees payout: ${payout.replace(/\s+/g, " ")}`);
+await shot(C.page, "3-client-final");
 await C.page.goto(`${APP}/my`); await connect(C.page).catch(() => {});
 await C.page.waitForTimeout(3000);
 await shot(C.page, "5-client-my");
 
 const g = await pub.readContract({ address: JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, `../deployments/${CHAIN_ID}.json`))).escrow, abi: [{ type: "function", name: "getGig", stateMutability: "view", inputs: [{ type: "uint256" }], outputs: [{ type: "tuple", components: [{ name: "client", type: "address" }, { name: "worker", type: "address" }, { name: "price", type: "uint256" }, { name: "deadline", type: "uint64" }, { name: "deliveredAt", type: "uint64" }, { name: "verdictAt", type: "uint64" }, { name: "disputedAt", type: "uint64" }, { name: "itemCount", type: "uint8" }, { name: "passMask", type: "uint8" }, { name: "disputeMask", type: "uint8" }, { name: "scoreBps", type: "uint16" }, { name: "finalized", type: "bool" }, { name: "state", type: "uint8" }, { name: "checklistHash", type: "bytes32" }, { name: "deliveryHash", type: "bytes32" }, { name: "itemResultsHash", type: "bytes32" }, { name: "deliveryURI", type: "string" }] }] }], functionName: "getGig", args: [BigInt(gigId)] });
-console.log(`onchain: state ${g.state}, scoreBps ${g.scoreBps}, finalized ${g.finalized}, disputeMask ${g.disputeMask}`);
+console.log(`onchain: state ${g.state} (7 = Paid, 3/2 = reopened), scoreBps ${g.scoreBps}, finalized ${g.finalized}`);
 await browser.close();

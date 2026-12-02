@@ -24,7 +24,9 @@ async function main() {
   if (bal === 0n) throw new Error("Deployer has 0 OKB. Fund it from the X Layer testnet faucet first.");
 
   const startBlock = await publicClient.getBlockNumber();
-  const token = await hre.viem.deployContract("DemoUSD");
+  // REUSE_TOKEN=0x… keeps an existing DemoUSD (wallets keep their demo balances); otherwise deploy a new one.
+  const reuse = process.env.REUSE_TOKEN as `0x${string}` | undefined;
+  const token = reuse ? { address: reuse } : await hre.viem.deployContract("DemoUSD");
   const escrow = await hre.viem.deployContract("SafeGigEscrow", [token.address, verifier]);
   console.log("DemoUSD       ", token.address);
   console.log("SafeGigEscrow ", escrow.address);

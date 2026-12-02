@@ -5,11 +5,10 @@ Everything here is real and can be checked. Items marked **TO FILL** don't exist
 | Item | Value | Status |
 |---|---|---|
 | Public URL | https://safegig-nimilols-projects.vercel.app | live: reads real testnet data |
-| SafeGigEscrow (X Layer testnet 1952) | [`0x6c5380d81cabb8cecc4a42aee987307c0a2e8dd4`](https://www.okx.com/web3/explorer/xlayer-test/address/0x6c5380d81cabb8cecc4a42aee987307c0a2e8dd4) | deployed 30 Nov 2026, block 47605228. Rule: complete job, complete pay |
+| SafeGigEscrow (X Layer testnet 1952) | [`0x951b3bd1a952de7159cc94428896eaf3d0858442`](https://www.okx.com/web3/explorer/xlayer-test/address/0x951b3bd1a952de7159cc94428896eaf3d0858442) | deployed 2 Dec 2026, block 47772201 ([tx](https://www.okx.com/web3/explorer/xlayer-test/tx/0x1f1e1951e00afc1420ba237c6a2ddcc69d1ae545c0fd91651e41c5835f60fdb2)). Rule: complete job, complete pay, **paid in the verdict tx** |
 | DemoUSD (testnet only, no value) | [`0x816c46844694f326a5f60d731e64b5c1baf9009a`](https://www.okx.com/web3/explorer/xlayer-test/address/0x816c46844694f326a5f60d731e64b5c1baf9009a) | deployed |
 | Verifier signer address | `0xD1aD181910052F90aFfbD0DBDc7F24F405fE604e` (testnet-only key) | ready |
-| Demo gig #1 — video | [https://safegig-nimilols-projects.vercel.app/gig/1](https://safegig-nimilols-projects.vercel.app/gig/1): X link refused, 20 s video rejected (wrong length), 31 s video passed → **100 dUSD to worker** | done, tx links below |
-| Demo gig #2 — landing page | [https://safegig-nimilols-projects.vercel.app/gig/2](https://safegig-nimilols-projects.vercel.app/gig/2): 6/8 rejected (nothing paid), fixed version 8/8 → **100 dUSD to worker** | done, tx links below |
+| Demo gig #1 — video | [https://safegig-nimilols-projects.vercel.app/gig/1](https://safegig-nimilols-projects.vercel.app/gig/1): X link refused, 20 s video rejected (wrong length), 31 s video passed → **100 dUSD to worker in the same verdict transaction** | done, tx links below |
 | Payout circuit ID | **5.2.461** on CircuitWill #461, X Layer mainnet — [tape-out tx](https://www.oklink.com/xlayer/tx/0xa171baf493e8e89a2ffa458d7fb09d6f3351b25cf596169b64079efa8e6744fc) | taped out 30 Nov 2026, 236 NAND |
 | Processor contract | [`0x099004aaf7142fb7ad849c4714cf943583bca773`](https://www.oklink.com/xlayer/address/0x099004aaf7142fb7ad849c4714cf943583bca773) | CircuitWill #461 |
 | GitHub repo | github.com/nimilol/safegig (currently **private**: make it public before submitting) | action for owner |
@@ -26,8 +25,30 @@ That is the failure SafeGig exists to prevent, so the rule changed:
 - The AI **watches videos** up to **200 MB** (Gemini; ≤18 MB inline, larger via Gemini's File API; from Google Drive or a direct .mp4) and measures video length from the file:
   a "30-second video" passes at 27–34.5 s. X, Instagram, TikTok, Facebook and YouTube links are refused with re-upload instructions.
 
+## Instant payout (changed 2 Dec 2026 after a real test)
+The owner ran a gig on the live site: a deliberately wrong video was rejected, then the correct video verified 3/3. The page then
+showed a 24h dispute box, a dispute got raised on an item that had passed, and the 250 dUSD only released after a "final re-check"
+(old contract 0x6c53…8dd4, gig #8: it did end Paid, score 10000). A step that adds nothing once the AI has seen the work and every
+agreed item passed. So: **a complete verdict now pays the worker 100% inside `submitVerdict`**. The dispute window, final re-check,
+client approval and release functions were removed. An incomplete verdict still pays nothing and reopens the gig.
+
 ## Demo gig #1 (video) on X Layer testnet — every step onchain
-Deliveries: (1) an X link → refused, (2) a 20 s video → rejected for length, (3) a 31 s video → complete, paid 100%.
+Deliveries: (1) an X link → refused, (2) a 20 s video → rejected for length, (3) a 31 s video → complete, paid 100% **in the verdict tx**
+(its receipt holds `GigPaid`: 100 dUSD to the worker, 0 to the client; escrow balance afterwards 0). Record: `deployments/e2e-1952-video.json`.
+
+| Step | Transaction |
+|---|---|
+| approve | [0xf6f52437…](https://www.okx.com/web3/explorer/xlayer-test/tx/0xf6f52437f789c9243f85a0892118bd2e80ce96f9e706a4375e0888e3626e9449) |
+| createGig | [0x897b3cd0…](https://www.okx.com/web3/explorer/xlayer-test/tx/0x897b3cd0231a2f79013da2f69ca0203d8a014946c0a0d025ca3b8e22b8d7c5bf) |
+| fundGig | [0x717de9ea…](https://www.okx.com/web3/explorer/xlayer-test/tx/0x717de9ea350489e3644129202067f561b314d2aec6980d897dc9cb1a6d9ff46b) |
+| acceptGig | [0x4aba2b1c…](https://www.okx.com/web3/explorer/xlayer-test/tx/0x4aba2b1c482810dfdb4646a8296377971d52607a0644df600d163e3cda88ba27) |
+| submitDelivery #1 (x.com link) | [0x959f977f…](https://www.okx.com/web3/explorer/xlayer-test/tx/0x959f977fcd7f53d6804b5d9a49fc1d5064158fa5ee67753020e6271b5054ee5a) |
+| submitVerdict #1 (rejected: X link can't be watched) | [0xfa9713f7…](https://www.okx.com/web3/explorer/xlayer-test/tx/0xfa9713f7831b53fb1fa290c3ca56c91074da5d6c164793371761c7bca37a2dcb) |
+| submitDelivery #2 (20 s video) | [0x0b887534…](https://www.okx.com/web3/explorer/xlayer-test/tx/0x0b887534a8953c082a29ad9c8b26bf3952c9d2ec1505791d61ef8215a7afc144) |
+| submitVerdict #2 (rejected) | [0x6597e89e…](https://www.okx.com/web3/explorer/xlayer-test/tx/0x6597e89e596f6a7c8eb29e7f96f5a97b3a7377213d7ff6068b08d35dc50eab06) |
+| submitDelivery #3 | [0x48c71e83…](https://www.okx.com/web3/explorer/xlayer-test/tx/0x48c71e83bf81ded1f5ac6beb263aa1a38e1a2cdc022856bd9b0675634374d8a1) |
+| submitVerdict #3 (complete, paid in this tx) | [0xf794a0b9…](https://www.okx.com/web3/explorer/xlayer-test/tx/0xf794a0b9e9e089e72f7f35a172e2a47e99707f090c345dbf1566e82158c9c176) |
+
 | Step | Transaction |
 |---|---|
 | mint demo dUSD | [0xb8cc16ef…](https://www.okx.com/web3/explorer/xlayer-test/tx/0xb8cc16efadff5b8227a002138fe8faf9e74635ce9543fe0cef7f9d8278ca5d8d) |
@@ -74,12 +95,13 @@ Deliveries: (1) page with 6 of 8 items → rejected, nothing paid, (2) fixed pag
 Each verdict report (per-item evidence) is stored in the contract (`getReport`) and emitted in `VerdictSubmitted`; rejections emit
 `DeliveryRejected`. The signer is `0xD1aD181910052F90aFfbD0DBDc7F24F405fE604e`, the contract's immutable `verifier`.
 
-**Superseded contracts (history only):** `0xf646…927c` (first deploy) and `0x0e50e26e15cef93279bb4db2eabb5f58a8882cb2` (partial-payout rule; its gig #4 paid 75/25 and
-gig #5 is the X-link test that paid 50% and triggered the rule change). Both remain onchain as a record.
+**Superseded contracts (history only):** `0x6c5380d81cabb8cecc4a42aee987307c0a2e8dd4` (complete-pay rule with a dispute window; its gigs #1 and #2
+are the earlier demo runs, gigs #4–#5 the large-video test, gig #8 the owner's test that triggered instant payout), `0xf646…927c` (first deploy) and
+`0x0e50e26e15cef93279bb4db2eabb5f58a8882cb2` (partial-payout rule; its gig #4 paid 75/25 and gig #5 is the X-link test that paid 50% and triggered the rule change). Both remain onchain as a record.
 
 ## What is already proven (reproducible from the repo)
-- **Contract tests:** `npm test` → 25 passing. Covers full pay, incomplete delivery rejected with nothing paid (named worker redoes it; open gig reopens to the public), nothing verifiable, dispute + final verdict, dispute timeout (original stands),
-  timeout refund, timeout release, no-verdict refund, cancel before accept, replayed verdict (fails), wrong delivery hash (fails),
+- **Contract tests:** `npm test` → 19 passing. Covers full pay in the verdict tx (no approval), incomplete delivery rejected with nothing paid (named worker redoes it; open gig reopens to the public), nothing verifiable,
+  timeout refund, no-verdict refund, no double payment, dispute functions gone, cancel before accept, replayed verdict (fails), wrong delivery hash (fails),
   wrong signer (fails), score/bit mismatch (fails), tampered report (fails), the reentrancy guard, and the 256-input score table.
 - **Circuit:** `npx tsx circuit/build.ts && npx tsx circuit/simulate.ts` → 208 NAND + 14 LATCH, 256/256 inputs correct, latch hold OK.
 - **Full flow on a local chain (Hardhat, 30 Nov 2026):**
@@ -108,3 +130,6 @@ gig #5 is the X-link test that paid 50% and triggered the rule change). Both rem
   - Payout circuit taped out on TapeOut (X Layer mainnet): circuit 5.2.461.
   - Rule change after the owner's X-link test: complete job, complete pay; AI watches videos; contract redeployed to 0x6c53…8dd4; demo gigs #1 (video) and #2 (landing) paid 100% after rejected attempts.
   - Large videos: up to 200 MB via Gemini's File API; 30.7 MB test video verified on the live site (gig #5 paid 100%, gig #4 correctly rejected).
+- 1 Dec 2026: video-length ranges ("15s - 60s") parsed correctly.
+- 2 Dec 2026: instant payout. A complete verdict pays the worker in the same tx; dispute/approve/release removed. Escrow redeployed to
+  0x951b…8442 (same DemoUSD). Demo gig #1 re-run on it: X link refused → 20 s rejected → 31 s paid 100 dUSD in the verdict tx.

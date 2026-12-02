@@ -1,7 +1,7 @@
 // Full SafeGig demo gig with the testnet-only demo wallets. COMPLETE JOB, COMPLETE PAY:
 // create -> fund -> accept -> deliver -> AI verify. An incomplete (or unviewable) delivery is rejected with nothing
 // paid and the gig reopens; the worker redoes it with the next delivery in the scenario until one is complete,
-// then approveRelease pays 100%.
+// and that same verdict transaction pays the worker 100% (no dispute step, no approval).
 // Usage (from repo root):
 //   CHAIN=1952 SITE=https://<site> SCENARIO=demo/scenarios/landing.json npx tsx scripts/e2e-demo.ts
 //   CHAIN=31337 ... for a local Hardhat node.
@@ -118,18 +118,25 @@ async function main() {
   }
   if (!v || v.scoreBps !== 10000) throw new Error("No complete delivery in this scenario; nothing was paid (as intended).");
 
-  await waitState(gigId, 5);
-  await send("approveRelease", clientW.writeContract({ address: escrow, abi: escrowAbi, functionName: "approveRelease", args: [gigId], chain }));
-  await waitState(gigId, v.scoreBps === 10000 ? 7 : v.scoreBps === 0 ? 9 : 8);
+  await waitState(gigId, 7); // Paid, by the verdict tx itself
+  // prove the payment happened INSIDE the verdict transaction: its receipt carries the GigPaid event
+  let paidInVerdictTx = false;
+  if (v.submittedTx) {
+    const vr = await pub.getTransactionReceipt({ hash: v.submittedTx as Hex });
+    const paid = parseEventLogs({ abi: escrowAbi, logs: vr.logs, eventName: "GigPaid" }) as any[];
+    paidInVerdictTx = paid.some((l) => l.args.gigId === gigId && l.args.workerAmount === price);
+    console.log(`  GigPaid in verdict tx: ${paidInVerdictTx ? "yes" : "NO"}`);
+    if (!paidInVerdictTx) throw new Error("verdict tx did not pay the worker");
+  }
   const c1 = await bal(clientAcc.address), w1 = await bal(workerAcc.address);
   const workerGot = w1 - w0;
   const clientBack = price - (c0 - c1);
   const expectedWorker = price; // complete job = complete pay
   console.log(`\nscore ${v.scoreBps / 100}%  worker +${fmt(workerGot)} dUSD  client refunded ${fmt(clientBack)} dUSD  escrow left ${fmt(await bal(escrow))}`);
   if (workerGot !== expectedWorker || clientBack !== 0n) throw new Error("PAYOUT MISMATCH");
-  console.log("✔ complete job, complete pay: worker received 100%");
+  console.log("✔ complete job, complete pay: worker received 100% in the verdict transaction");
 
-  const out = { chainId, scenario: path.basename(scenarioPath), gigId: gigId.toString(), escrow, token, scoreBps: v.scoreBps, attempts, workerGot: fmt(workerGot), clientRefund: fmt(clientBack), verdict: v.verdict, signer: v.receipt.signer, proof, at: new Date().toISOString() };
+  const out = { chainId, scenario: path.basename(scenarioPath), gigId: gigId.toString(), escrow, token, scoreBps: v.scoreBps, attempts, paidInVerdictTx, workerGot: fmt(workerGot), clientRefund: fmt(clientBack), verdict: v.verdict, signer: v.receipt.signer, proof, at: new Date().toISOString() };
   fs.writeFileSync(path.resolve(__dirname, `../deployments/e2e-${chainId}-${path.basename(scenarioPath, ".json")}.json`), JSON.stringify(out, null, 2));
 }
 

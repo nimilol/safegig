@@ -2,121 +2,91 @@
   "chainId": 1952,
   "scenario": "video.json",
   "gigId": "1",
-  "escrow": "0x6c5380d81cabb8cecc4a42aee987307c0a2e8dd4",
+  "escrow": "0x951b3bd1a952de7159cc94428896eaf3d0858442",
   "token": "0x816c46844694f326a5f60d731e64b5c1baf9009a",
-  "scoreBps": 10000,
-  "attempts": [
-    {
-      "delivery": "https://x.com/safegig/status/1",
-      "complete": false,
-      "summary": "The AI could not open the delivery: X (Twitter) blocks automated access, so the AI cannot open or watch this delivery. Upload the file to Google Drive (set sharing to 'Anyone with the link') or use a direct .mp4 link, then resubmit. Nothing has been paid and the job is open again.",
-      "tx": "0xe56f180767a24568c8aecccde3e3976df50da60b19c6b4fff60a82507894430b"
-    },
-    {
-      "delivery": "https://safegig-nimilols-projects.vercel.app/demo/safegig-promo-20s.mp4",
-      "complete": false,
-      "summary": "Not complete: 3 of 4 items done. Fix: 30-second video. Nothing has been paid and the job is open again. Redo it and resubmit.",
-      "tx": "0xac7517d3e9ee767122e6bfb70cf9ad631e85106c49e5d52c433574ec63b110db"
-    },
-    {
-      "delivery": "https://safegig-nimilols-projects.vercel.app/demo/safegig-promo-31s.mp4",
-      "complete": true,
-      "summary": "All 4 items done. Job complete: full payment. The delivered promo video meets all checklist requirements including duration, on-screen text, and background color.",
-      "tx": "0x6249893034cd9a7dc492749486d91d0e245086b80b84254fe7283bee278f5f8f"
-    }
-  ],
+  "rule": "complete verdict pays 100% in the verdict tx (no dispute, no approval)",
+  "paidInVerdictTx": true,
   "workerGot": "100",
   "clientRefund": "0",
-  "verdict": {
+  "finalVerdict": {
     "gigId": "1",
     "deliveryHash": "0x502cb7b50824844fce7d99ba184c63ce0a87aafcd789d0253738a6b08f55783f",
     "items": [
       {
         "item": 1,
         "pass": true,
-        "evidence": "Video is 31 s long (accepted range for 30 s: 27–34.5 s)."
+        "evidence": "Video is 31 s long (accepted range for 30 s: 27\u201334.5 s)."
       },
       {
         "item": 2,
         "pass": true,
-        "evidence": "The word 'SafeGig' appears clearly on the screen at 0s"
+        "evidence": "Text 'SafeGig' is visibly displayed on screen."
       },
       {
         "item": 3,
         "pass": true,
-        "evidence": "The tagline 'Complete job, complete pay' appears on screen at 0s"
+        "evidence": "Tagline 'Complete job, complete pay' is visibly displayed on screen."
       },
       {
         "item": 4,
         "pass": true,
-        "evidence": "The background color is dark green throughout the video"
+        "evidence": "Background color is dark green."
       }
     ],
     "scoreBps": 10000,
-    "summary": "All 4 items done. Job complete: full payment. The delivered promo video meets all checklist requirements including duration, on-screen text, and background color."
+    "summary": "All 4 items done. Job complete: paid in full. All four checklist items were successfully verified in the delivered video."
   },
-  "signer": "0xD1aD181910052F90aFfbD0DBDc7F24F405fE604e",
   "proof": [
     {
-      "step": "mint demo dUSD",
-      "tx": "0xb8cc16efadff5b8227a002138fe8faf9e74635ce9543fe0cef7f9d8278ca5d8d",
-      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0xb8cc16efadff5b8227a002138fe8faf9e74635ce9543fe0cef7f9d8278ca5d8d"
-    },
-    {
       "step": "approve",
-      "tx": "0xb2016b600db7249aaa85d62d2c5547d240ff31f6060e7437568887b0571c1428",
-      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0xb2016b600db7249aaa85d62d2c5547d240ff31f6060e7437568887b0571c1428"
+      "tx": "0xf6f52437f789c9243f85a0892118bd2e80ce96f9e706a4375e0888e3626e9449",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0xf6f52437f789c9243f85a0892118bd2e80ce96f9e706a4375e0888e3626e9449"
     },
     {
       "step": "createGig",
-      "tx": "0xb044bfe0216c938c94449ae59a510a8b2a9db10c55109c010e684a71d7f3e484",
-      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0xb044bfe0216c938c94449ae59a510a8b2a9db10c55109c010e684a71d7f3e484"
+      "tx": "0x897b3cd0231a2f79013da2f69ca0203d8a014946c0a0d025ca3b8e22b8d7c5bf",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0x897b3cd0231a2f79013da2f69ca0203d8a014946c0a0d025ca3b8e22b8d7c5bf"
     },
     {
       "step": "fundGig",
-      "tx": "0xbc3a96d095812346c588e0a52f7c7a1c1c73e4e56950bbac6ea15a954e00f0e2",
-      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0xbc3a96d095812346c588e0a52f7c7a1c1c73e4e56950bbac6ea15a954e00f0e2"
+      "tx": "0x717de9ea350489e3644129202067f561b314d2aec6980d897dc9cb1a6d9ff46b",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0x717de9ea350489e3644129202067f561b314d2aec6980d897dc9cb1a6d9ff46b"
     },
     {
       "step": "acceptGig",
-      "tx": "0x121c1246dd2428ca1bedd0df799b3f41e6370565c60ee083a0917a05ef75dc81",
-      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0x121c1246dd2428ca1bedd0df799b3f41e6370565c60ee083a0917a05ef75dc81"
+      "tx": "0x4aba2b1c482810dfdb4646a8296377971d52607a0644df600d163e3cda88ba27",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0x4aba2b1c482810dfdb4646a8296377971d52607a0644df600d163e3cda88ba27"
     },
     {
-      "step": "submitDelivery #1",
-      "tx": "0x299dd18abe00f3f0d2cad87f86f24f17a36eb93d5792b0d73b7c5fad039ea563",
-      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0x299dd18abe00f3f0d2cad87f86f24f17a36eb93d5792b0d73b7c5fad039ea563"
+      "step": "submitDelivery #1 (x.com link)",
+      "tx": "0x959f977fcd7f53d6804b5d9a49fc1d5064158fa5ee67753020e6271b5054ee5a",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0x959f977fcd7f53d6804b5d9a49fc1d5064158fa5ee67753020e6271b5054ee5a"
     },
     {
-      "step": "submitVerdict #1 (rejected)",
-      "tx": "0xe56f180767a24568c8aecccde3e3976df50da60b19c6b4fff60a82507894430b",
-      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0xe56f180767a24568c8aecccde3e3976df50da60b19c6b4fff60a82507894430b"
+      "step": "submitVerdict #1 (rejected: X link can't be watched)",
+      "tx": "0xfa9713f7831b53fb1fa290c3ca56c91074da5d6c164793371761c7bca37a2dcb",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0xfa9713f7831b53fb1fa290c3ca56c91074da5d6c164793371761c7bca37a2dcb"
     },
     {
-      "step": "submitDelivery #2",
-      "tx": "0xc12617c63e29a8aff87b10b6920077674e96daa32de513de85f7ab89302023b0",
-      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0xc12617c63e29a8aff87b10b6920077674e96daa32de513de85f7ab89302023b0"
+      "step": "submitDelivery #2 (20 s video)",
+      "tx": "0x0b887534a8953c082a29ad9c8b26bf3952c9d2ec1505791d61ef8215a7afc144",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0x0b887534a8953c082a29ad9c8b26bf3952c9d2ec1505791d61ef8215a7afc144"
     },
     {
       "step": "submitVerdict #2 (rejected)",
-      "tx": "0xac7517d3e9ee767122e6bfb70cf9ad631e85106c49e5d52c433574ec63b110db",
-      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0xac7517d3e9ee767122e6bfb70cf9ad631e85106c49e5d52c433574ec63b110db"
+      "tx": "0x6597e89e596f6a7c8eb29e7f96f5a97b3a7377213d7ff6068b08d35dc50eab06",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0x6597e89e596f6a7c8eb29e7f96f5a97b3a7377213d7ff6068b08d35dc50eab06"
     },
     {
       "step": "submitDelivery #3",
-      "tx": "0xb4586594a41dcb82f94a3a16f7a3dee123f363151f2604231398090529a958fb",
-      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0xb4586594a41dcb82f94a3a16f7a3dee123f363151f2604231398090529a958fb"
+      "tx": "0x48c71e83bf81ded1f5ac6beb263aa1a38e1a2cdc022856bd9b0675634374d8a1",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0x48c71e83bf81ded1f5ac6beb263aa1a38e1a2cdc022856bd9b0675634374d8a1"
     },
     {
-      "step": "submitVerdict #3 (complete)",
-      "tx": "0x6249893034cd9a7dc492749486d91d0e245086b80b84254fe7283bee278f5f8f",
-      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0x6249893034cd9a7dc492749486d91d0e245086b80b84254fe7283bee278f5f8f"
-    },
-    {
-      "step": "approveRelease",
-      "tx": "0xde680738d2bc0ead78dc64f370c361ae7cf8800284fd67f60dc3764de0eb15a8",
-      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0xde680738d2bc0ead78dc64f370c361ae7cf8800284fd67f60dc3764de0eb15a8"
+      "step": "submitVerdict #3 (complete, paid in this tx)",
+      "tx": "0xf794a0b9e9e089e72f7f35a172e2a47e99707f090c345dbf1566e82158c9c176",
+      "url": "https://www.okx.com/web3/explorer/xlayer-test/tx/0xf794a0b9e9e089e72f7f35a172e2a47e99707f090c345dbf1566e82158c9c176"
     }
   ],
-  "at": "2026-11-30T18:50:24.240Z"
+  "at": "2026-12-02T17:08:12.770Z"
 }

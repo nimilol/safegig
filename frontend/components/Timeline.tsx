@@ -1,5 +1,5 @@
 import type { OnchainGig } from "@/lib/gigs";
-import { State, DISPUTE_WINDOW, GRACE } from "@/lib/config";
+import { State, GRACE } from "@/lib/config";
 import { fmtTime } from "@/lib/format";
 
 type Step = { label: string; done: boolean; at?: bigint; note?: string; tone?: "bad" };
@@ -17,14 +17,10 @@ export function Timeline({ gig }: { gig: OnchainGig }) {
     { label: "Full payment locked", done: funded },
     { label: "Worker accepted", done: accepted },
     { label: "Delivery submitted", done: gig.deliveredAt > 0n, at: gig.deliveredAt || undefined },
-    // after a final re-check, verdictAt holds the final verdict time
-    { label: "AI verdict signed", done: gig.verdictAt > 0n, at: gig.disputedAt > 0n ? undefined : gig.verdictAt || undefined,
-      note: s === State.Verified ? `Dispute window until ${fmtTime(gig.verdictAt + BigInt(DISPUTE_WINDOW))}` : undefined },
+    { label: "AI verified the work", done: gig.verdictAt > 0n && settled, at: settled ? gig.verdictAt || undefined : undefined },
   ];
-  if (gig.disputedAt > 0n) steps.push({ label: "Disputed", done: true, at: gig.disputedAt, tone: "bad" });
-  if (gig.disputedAt > 0n) steps.push({ label: "Final re-check (AI)", done: gig.finalized, at: gig.finalized ? gig.verdictAt : undefined });
   steps.push({
-    label: s === State.Cancelled ? "Cancelled — refunded" : s === State.Refunded ? "Refunded to client" : s === State.Paid ? "Paid in full" : s === State.PartiallyPaid ? "Partially paid" : "Paid out",
+    label: s === State.Cancelled ? "Cancelled — refunded" : s === State.Refunded ? "Refunded to client" : s === State.Paid ? "Paid in full (same transaction as the verdict)" : s === State.PartiallyPaid ? "Partially paid" : "Paid out",
     done: settled,
   });
   if (s === State.Accepted) steps[3].note = `Due ${fmtTime(gig.deadline)} (refund possible after ${fmtTime(gig.deadline + BigInt(GRACE))})`;

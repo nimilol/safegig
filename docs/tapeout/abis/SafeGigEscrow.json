@@ -74,11 +74,6 @@
   },
   {
     "inputs": [],
-    "name": "NotParty",
-    "type": "error"
-  },
-  {
-    "inputs": [],
     "name": "NotWorker",
     "type": "error"
   },
@@ -195,37 +190,6 @@
       }
     ],
     "name": "DeliverySubmitted",
-    "type": "event"
-  },
-  {
-    "anonymous": false,
-    "inputs": [
-      {
-        "indexed": true,
-        "internalType": "uint256",
-        "name": "gigId",
-        "type": "uint256"
-      },
-      {
-        "indexed": true,
-        "internalType": "address",
-        "name": "by",
-        "type": "address"
-      },
-      {
-        "indexed": false,
-        "internalType": "uint8",
-        "name": "itemIndex",
-        "type": "uint8"
-      },
-      {
-        "indexed": false,
-        "internalType": "bytes32",
-        "name": "reasonHash",
-        "type": "bytes32"
-      }
-    ],
-    "name": "DisputeRaised",
     "type": "event"
   },
   {
@@ -479,32 +443,6 @@
   },
   {
     "inputs": [],
-    "name": "DISPUTE_WINDOW",
-    "outputs": [
-      {
-        "internalType": "uint256",
-        "name": "",
-        "type": "uint256"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [],
-    "name": "FINAL_VERDICT_TIMEOUT",
-    "outputs": [
-      {
-        "internalType": "uint256",
-        "name": "",
-        "type": "uint256"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [],
     "name": "GRACE",
     "outputs": [
       {
@@ -564,19 +502,6 @@
       }
     ],
     "name": "acceptGig",
-    "outputs": [],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "uint256",
-        "name": "gigId",
-        "type": "uint256"
-      }
-    ],
-    "name": "approveRelease",
     "outputs": [],
     "stateMutability": "nonpayable",
     "type": "function"
@@ -663,29 +588,6 @@
     "type": "function"
   },
   {
-    "inputs": [
-      {
-        "internalType": "uint256",
-        "name": "gigId",
-        "type": "uint256"
-      },
-      {
-        "internalType": "uint8",
-        "name": "itemIndex",
-        "type": "uint8"
-      },
-      {
-        "internalType": "bytes32",
-        "name": "reasonHash",
-        "type": "bytes32"
-      }
-    ],
-    "name": "dispute",
-    "outputs": [],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
     "inputs": [],
     "name": "domainSeparator",
     "outputs": [
@@ -752,25 +654,6 @@
     "name": "fundGig",
     "outputs": [],
     "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "uint256",
-        "name": "gigId",
-        "type": "uint256"
-      }
-    ],
-    "name": "getDisputeReasons",
-    "outputs": [
-      {
-        "internalType": "bytes32[]",
-        "name": "",
-        "type": "bytes32[]"
-      }
-    ],
-    "stateMutability": "view",
     "type": "function"
   },
   {
@@ -974,19 +857,6 @@
         "internalType": "uint256",
         "name": "gigId",
         "type": "uint256"
-      }
-    ],
-    "name": "release",
-    "outputs": [],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "uint256",
-        "name": "gigId",
-        "type": "uint256"
       },
       {
         "internalType": "bytes32",
@@ -1000,44 +870,6 @@
       }
     ],
     "name": "submitDelivery",
-    "outputs": [],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "uint256",
-        "name": "gigId",
-        "type": "uint256"
-      },
-      {
-        "internalType": "uint16",
-        "name": "scoreBps",
-        "type": "uint16"
-      },
-      {
-        "internalType": "uint8",
-        "name": "passMask",
-        "type": "uint8"
-      },
-      {
-        "internalType": "bytes32",
-        "name": "itemResultsHash",
-        "type": "bytes32"
-      },
-      {
-        "internalType": "bytes",
-        "name": "signature",
-        "type": "bytes"
-      },
-      {
-        "internalType": "string",
-        "name": "report",
-        "type": "string"
-      }
-    ],
-    "name": "submitFinalVerdict",
     "outputs": [],
     "stateMutability": "nonpayable",
     "type": "function"
