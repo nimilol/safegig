@@ -45,7 +45,7 @@ Honesty notes:
 ## Links (fill from PROOF.md)
 - Public URL: https://safegig-nimilols-projects.vercel.app
 - SafeGigEscrow (X Layer testnet 1952): 0x951b3bd1a952de7159cc94428896eaf3d0858442 — https://www.okx.com/web3/explorer/xlayer-test/address/0x951b3bd1a952de7159cc94428896eaf3d0858442
-- Demo gigs: https://safegig-nimilols-projects.vercel.app/gig/1 (video) and https://safegig-nimilols-projects.vercel.app/gig/2 (landing page) — all transactions listed in PROOF.md / DEPLOYMENTS.md
+- Demo gig: https://safegig-nimilols-projects.vercel.app/gig/1 (video: X link refused → 20 s rejected → 31 s paid 100% in the verdict tx) — all transactions listed in PROOF.md / DEPLOYMENTS.md
 - Payout circuit: **5.2.461** on processor 0x099004aaf7142fb7ad849c4714cf943583bca773 (X Layer mainnet) — tape-out tx https://www.oklink.com/xlayer/tx/0xa171baf493e8e89a2ffa458d7fb09d6f3351b25cf596169b64079efa8e6744fc
 - GitHub: github.com/nimilol/safegig (make it public)
 - Demo video: **TO FILL**

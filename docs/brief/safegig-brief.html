@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SafeGig Brief</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+  :root {
+    --bottle: #0B3D2E; --bottle2: #14532D; --bone: #E9E3D3; --bone2: #F4F0E6;
+    --ink: #13201A; --muted: #4B5A52; --line: #CFC7B3; --verm: #E34234;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bone2); color: var(--ink); }
+  body { font: 9.5pt/1.45 Inter, "Helvetica Neue", Arial, sans-serif; }
+  h1, h2, h3 { font-family: Fraunces, Georgia, serif; color: var(--bottle); margin: 0 0 .4em; line-height: 1.15; }
+  h2 { font-size: 19pt; margin-top: 0; padding-bottom: 4px; border-bottom: 2px solid var(--bottle); }
+  h3 { font-size: 12.5pt; margin-top: 1.1em; }
+  p { margin: 0 0 .6em; }
+  a { color: var(--bottle2); text-decoration: underline; text-underline-offset: 2px; word-break: break-all; }
+  code, .mono { font-family: "JetBrains Mono", Menlo, Consolas, monospace; font-size: 8.4pt; word-break: break-all; }
+  ul, ol { margin: 0 0 .7em; padding-left: 1.2em; }
+  li { margin-bottom: .25em; }
+  .page { page-break-before: always; }
+  .eyebrow { font-size: 8pt; letter-spacing: .14em; text-transform: uppercase; color: var(--verm); font-weight: 600; margin-bottom: 4px; }
+  table { width: 100%; border-collapse: collapse; margin: .4em 0 .9em; font-size: 9pt; page-break-inside: avoid; }
+  th, td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  th { background: var(--bottle); color: var(--bone); font-weight: 600; font-size: 8.5pt; }
+  tr:nth-child(even) td { background: #EFEAdd; }
+  .box { border: 1px solid var(--line); border-left: 4px solid var(--bottle); background: #fff; padding: 10px 12px; margin: .6em 0 .9em; page-break-inside: avoid; border-radius: 4px; }
+  .box.warn { border-left-color: var(--verm); }
+  .box h4 { margin: 0 0 4px; font-size: 10pt; color: var(--bottle); }
+  .box.warn h4 { color: var(--verm); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .step { display: grid; grid-template-columns: 26px 1fr; gap: 8px; margin-bottom: 8px; page-break-inside: avoid; }
+  .num { width: 24px; height: 24px; border-radius: 50%; background: var(--bottle); color: var(--bone); font-weight: 600; display: flex; align-items: center; justify-content: center; font-size: 9pt; }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 8pt; font-weight: 600; }
+  .pill.ok { background: #D7E8DC; color: var(--bottle); }
+  .pill.no { background: #F7D9D4; color: #A52A1C; }
+  .say { font-style: italic; color: var(--ink); }
+  .shot { color: var(--muted); font-size: 9pt; }
+  .tight table { font-size: 8.4pt; } .tight td, .tight th { padding: 4px 7px; } .tight li { margin-bottom: .1em; } .tight h3 { margin-top: .7em; }
+  .check li { list-style: none; margin-left: -1.2em; }
+  .check li::before { content: "☐  "; color: var(--bottle); }
+  /* cover */
+  .cover { height: 264mm; border-radius: 8px; background: var(--bottle); color: var(--bone); margin: 0; padding: 30mm 22mm; display: flex; flex-direction: column; }
+  .cover h1 { color: var(--bone); font-size: 44pt; margin: 0; }
+  .cover .tag { font-family: Fraunces, Georgia, serif; font-size: 20pt; color: var(--bone); margin-top: 6px; }
+  .cover .tag span { color: var(--verm); }
+  .cover .lede { font-size: 12pt; max-width: 140mm; margin-top: 18mm; line-height: 1.55; color: #DCD5C2; }
+  .cover .meta { margin-top: auto; font-size: 9.5pt; color: #C9C2AE; border-top: 1px solid #2E6B54; padding-top: 10px; }
+  .cover .meta b { color: var(--bone); }
+  .cover a { color: var(--bone); }
+  .toc { margin-top: 14mm; font-size: 10pt; color: #DCD5C2; }
+  .toc ol { padding-left: 1.1em; } .toc li { margin-bottom: 3px; }
+</style>
+</head>
+<body>
+
+<!-- COVER -->
+<section class="cover">
+  <div class="eyebrow" style="color:#F08A7E">X Layer TapeOut Accelerate · Project brief</div>
+  <h1>SafeGig</h1>
+  <div class="tag">Complete job, complete <span>pay.</span></div>
+  <p class="lede">Escrow for creators and freelancers paid in crypto. The client locks the full payment on X Layer before work starts.
+    An AI watches or reads the delivery and checks it against a checklist both sides agreed upfront. If every item passes, the
+    worker is paid 100% in the same transaction. If not, nothing is paid and the job reopens.</p>
+  <div class="toc">
+    <ol>
+      <li>What SafeGig is, and the problem it solves</li>
+      <li>How it solves it (the flow and the rules)</li>
+      <li>Who it is for</li>
+      <li>Live site and proof links</li>
+      <li>How SafeGig integrates TapeOut (in-circuit vs off-circuit)</li>
+      <li>Demo video kit: setup, ready-made gig, timed script, shot list</li>
+      <li>Submission checklist</li>
+    </ol>
+  </div>
+  <div class="meta">
+    <b>Live:</b> <a href="https://safegig-nimilols-projects.vercel.app">safegig-nimilols-projects.vercel.app</a> ·
+    <b>Network:</b> X Layer testnet (1952) for the escrow, X Layer mainnet (196) for the taped-out circuit<br>
+    <b>Circuit:</b> TapeOut 5.2.461 · <b>Deadline:</b> 7 Dec 2026, 23:59 UTC (provisional: confirm on the OKX page) · Brief dated 3 Dec 2026
+  </div>
+</section>
+
+<!-- 1. WHAT + PROBLEM -->
+<section class="page tight">
+  <div class="eyebrow">01 · Overview</div>
+  <h2>What SafeGig is</h2>
+  <p>SafeGig is an escrow app for small creative and freelance jobs paid in crypto: a promo video, a landing page, a logo,
+    a bug fix. It has three parts:</p>
+  <ul>
+    <li><b>A smart contract on X Layer</b> (SafeGigEscrow) that holds the client's money, stores the agreed checklist and the delivery,
+      and pays out by a fixed rule.</li>
+    <li><b>An AI verifier</b> (Gemini) that opens the delivered work, watches videos up to 200 MB, reads pages and repos, and
+      judges each checklist item pass/fail with one line of evidence. It signs its verdict (EIP-712), and the contract accepts
+      only verdicts signed by the authorised verifier.</li>
+    <li><b>A web app</b> (Next.js, live on Vercel) where the client creates and funds a gig and the worker accepts it, delivers it
+      and sees the result.</li>
+  </ul>
+  <p>The one rule: <b>complete job, complete pay.</b> The worker is paid only when the AI has actually seen the work and every
+    agreed item passed, and then they are paid in full straight away.</p>
+
+  <h2 style="margin-top:.8em">The problem</h2>
+  <div class="grid2">
+    <div class="box warn"><h4>"Send first, I'll pay you after"</h4>
+      A creator finishes the work and the client goes quiet. Or the client pays upfront and the worker disappears.
+      Neither side trusts the other, so small gigs stall before they start. This standoff is a daily one for freelancers
+      in Nigeria and West Africa who are paid in crypto.</div>
+    <div class="box warn"><h4>"Done" means different things</h4>
+      With no agreed definition of done, every delivery becomes an argument. Was it 30 seconds? Was the logo on screen?
+      The client can always say "not what I wanted", and the worker can always say "you never said that".</div>
+    <div class="box warn"><h4>Escrow needs a judge</h4>
+      Ordinary escrow only moves the trust problem. Someone still has to decide whether the work was delivered, and that is
+      usually the client (biased) or a slow human dispute process (too expensive for a $50 gig).</div>
+    <div class="box warn"><h4>Paying for work nobody saw</h4>
+      A link to a post on X or TikTok "proves" nothing if nobody can open and check it. Paying on a link alone invites
+      fake or unfinished deliveries.</div>
+  </div>
+
+  <h3>How SafeGig answers each one</h3>
+  <table>
+    <tr><th style="width:34%">Problem</th><th>SafeGig's answer</th></tr>
+    <tr><td>Who goes first?</td><td>The money goes first. The client locks the full price in the contract before work starts, and the worker can see the locked balance before accepting.</td></tr>
+    <tr><td>What does "done" mean?</td><td>A checklist of up to 8 checkable items, agreed upfront and stored onchain (by hash, with the text in an onchain event). No checklist, no gig.</td></tr>
+    <tr><td>Who judges?</td><td>An AI checks only the agreed items, item by item, with evidence. The contract, not a person, applies the payout rule.</td></tr>
+    <tr><td>Unseen work</td><td>If the AI cannot open or watch the work, it fails. Nothing is paid, and the worker is told to resubmit a link it can open.</td></tr>
+    <tr><td>Someone stalls</td><td>Timeouts: no delivery by the deadline + 48h, or no verdict within 72h of delivery, and anyone can refund the client.</td></tr>
+  </table>
+</section>
+
+<!-- 2. HOW IT WORKS -->
+<section class="page">
+  <div class="eyebrow">02 · How it works</div>
+  <h2>The flow, step by step</h2>
+  <div class="step"><div class="num">1</div><div><b>Client creates the gig.</b> Title, description, price, deadline, an optional named worker
+    (or leave it open to anyone), and 1–8 checklist items. The checklist hash goes into contract storage and the text into an onchain
+    <code>GigMetadata</code> event, so the page shows real onchain text with no database.</div></div>
+  <div class="step"><div class="num">2</div><div><b>Client locks the full price.</b> <code>fundGig</code> pulls the full amount into SafeGigEscrow.
+    The gig page shows a "locked" card that reads the balance from the chain. This is the trust moment for the worker.</div></div>
+  <div class="step"><div class="num">3</div><div><b>Worker accepts and delivers.</b> <code>acceptGig</code>, then <code>submitDelivery</code> with a public
+    link. The link and a hash of it are stored onchain.</div></div>
+  <div class="step"><div class="num">4</div><div><b>AI verifies.</b> Pressing "Run AI verification" makes the verifier read the gig and checklist <i>from the chain</i>
+    (never from the caller), open the delivery and judge each item. Code, not the model, works out the score from the pass bits.
+    The verdict is signed with EIP-712, tied to this gig, this delivery and this score, so it can't be replayed on another gig.</div></div>
+  <div class="step"><div class="num">5</div><div><b>Contract settles in the same transaction.</b> <code>submitVerdict</code> checks the signer and the score rule.
+    <span class="pill ok">All items pass → 100% to the worker, right there</span> No approval click, no dispute window, no waiting.
+    <span class="pill no">Anything fails or can't be opened → nothing paid</span> The delivery is rejected onchain, the AI's notes say what to fix,
+    and the job reopens for a new delivery.</div></div>
+  <div class="step"><div class="num">6</div><div><b>Timeouts protect the client.</b> No delivery by deadline + 48h, or no verdict within 72h of delivery,
+    and anyone can call <code>timeoutRelease</code> to refund the client in full. Before a worker accepts, the client can cancel and get a full refund.</div></div>
+
+  <h3>Rules the AI follows</h3>
+  <div class="grid2">
+    <div class="box"><h4>It must see the work</h4>
+      Videos: a Google Drive link (sharing set to "Anyone with the link") or a direct <code>.mp4</code>, up to 200 MB.
+      Up to 18 MB goes inline; larger files use the Gemini File API. Pages, images, documents and GitHub repos are read directly.</div>
+    <div class="box warn"><h4>Links it refuses</h4>
+      X, Instagram, TikTok, Facebook and YouTube block automated access. The worker sees a warning before submitting.
+      If submitted anyway, the item fails, nothing is paid and the job reopens.</div>
+    <div class="box"><h4>Video length, measured not guessed</h4>
+      The real duration is read from the file. "30-second video" accepts 27–34.5 s (−10% / +15%). Ranges ("15–60 s"), upper limits
+      ("under 1 minute") and lower limits ("at least 15 s") are parsed too, with 1 s of slack.</div>
+    <div class="box"><h4>One line of evidence per item</h4>
+      For example: "Video is 31 s long (accepted range for 30 s: 27–34.5 s)." The full report is hashed onchain, and the gig page shows
+      "matches the report onchain ✓" when the stored report matches the hash.</div>
+  </div>
+  <div class="box"><h4>Why there's no dispute step</h4>
+    Earlier builds had a 24-hour dispute window after a verdict. In the owner's own test on 2 Dec 2026, a correct second delivery
+    passed every item, yet the page still offered "Raise dispute" and the money waited for a re-check. That step added nothing once the
+    AI had seen the work and every item passed, so it was removed. A complete verdict now pays in the same transaction.</div>
+</section>
+
+<!-- 3. WHO -->
+<section class="page">
+  <div class="eyebrow">03 · Market</div>
+  <h2>Who it's for</h2>
+  <ul>
+    <li><b>Workers:</b> freelance designers, video editors, developers and social-media creators.</li>
+    <li><b>Clients:</b> the small businesses and individuals who hire them, from a shop owner who needs a promo video to a startup that needs a landing page.</li>
+    <li><b>Where we start:</b> Nigeria and West Africa, where crypto payments for gigs are common and "pay first or work first" is a daily standoff.</li>
+    <li><b>How we reach them:</b> creator communities on X, Telegram and WhatsApp, freelancer groups, and crypto-native clients who already pay in stablecoins.
+      The gig link is the onboarding: the worker opens it, sees the locked funds and accepts.</li>
+    <li><b>Business model:</b> a small protocol fee on settled gigs. This is not enabled in the hackathon build.</li>
+  </ul>
+
+  <!-- 4. LINKS -->
+  <div class="eyebrow" style="margin-top:8mm">04 · Links</div>
+  <h2>Live site and proof links</h2>
+  <table>
+    <tr><th style="width:30%">What</th><th>Link / address</th></tr>
+    <tr><td>Live app</td><td><a href="https://safegig-nimilols-projects.vercel.app">https://safegig-nimilols-projects.vercel.app</a></td></tr>
+    <tr><td>Demo gig #1 (video, paid instantly)</td><td><a href="https://safegig-nimilols-projects.vercel.app/gig/1">https://safegig-nimilols-projects.vercel.app/gig/1</a></td></tr>
+    <tr><td>SafeGigEscrow (X Layer testnet 1952)</td><td><code>0x951b3bd1a952de7159cc94428896eaf3d0858442</code><br>
+      <a href="https://www.okx.com/web3/explorer/xlayer-test/address/0x951b3bd1a952de7159cc94428896eaf3d0858442">OKX explorer: contract</a> ·
+      <a href="https://www.okx.com/web3/explorer/xlayer-test/tx/0x1f1e1951e00afc1420ba237c6a2ddcc69d1ae545c0fd91651e41c5835f60fdb2">creation tx</a> (block 47772201, 2 Dec 2026)</td></tr>
+    <tr><td>Verdict tx that paid the worker (gig #1)</td><td><a href="https://www.okx.com/web3/explorer/xlayer-test/tx/0xf794a0b9e9e089e72f7f35a172e2a47e99707f090c345dbf1566e82158c9c176">0xf794a0b9…c176</a>: <code>submitVerdict</code> with score 10000 emitted <code>GigPaid</code>, 100 dUSD to the worker in this same tx</td></tr>
+    <tr><td>DemoUSD (testnet only, no value)</td><td><code>0x816c46844694f326a5f60d731e64b5c1baf9009a</code> · <a href="https://www.okx.com/web3/explorer/xlayer-test/address/0x816c46844694f326a5f60d731e64b5c1baf9009a">explorer</a></td></tr>
+    <tr><td>Authorised verifier (signer)</td><td><code>0xD1aD181910052F90aFfbD0DBDc7F24F405fE604e</code> (testnet-only key)</td></tr>
+    <tr><td>TapeOut payout circuit</td><td><b>5.2.461</b>: <a href="https://www.oklink.com/xlayer/tx/0xa171baf493e8e89a2ffa458d7fb09d6f3351b25cf596169b64079efa8e6744fc">tape-out tx on OKLink</a> (X Layer mainnet, 30 Nov 2026)</td></tr>
+    <tr><td>Processor (CircuitWill #461)</td><td><code>0x099004aaf7142fb7ad849c4714cf943583bca773</code> · <a href="https://www.oklink.com/xlayer/address/0x099004aaf7142fb7ad849c4714cf943583bca773">OKLink</a></td></tr>
+    <tr><td>Circuit files</td><td><a href="https://safegig-nimilols-projects.vercel.app/circuit/safegig-payout.blif">safegig-payout.blif</a> ·
+      <a href="https://safegig-nimilols-projects.vercel.app/circuit/verification-table.csv">verification-table.csv</a> (256/256) ·
+      <a href="https://safegig-nimilols-projects.vercel.app/circuit/safegig-payout.tapeout.json">tapeout.json</a></td></tr>
+    <tr><td>Source code</td><td><a href="https://github.com/nimilol/safegig">github.com/nimilol/safegig</a> (branch <code>claude/laughing-cannon-yqsigu</code>). <b>Make the repo public before submitting.</b></td></tr>
+    <tr><td>Submission form</td><td><a href="https://forms.gle/EoDNbxQ65dev1wFd9">https://forms.gle/EoDNbxQ65dev1wFd9</a></td></tr>
+  </table>
+  <p class="shot">The full transaction list for gig #1 (approve, create, fund, accept, three deliveries and three verdicts) is in PROOF.md and
+    <code>deployments/e2e-1952-video.json</code>.</p>
+</section>
+
+<!-- 5. TAPEOUT -->
+<section class="page">
+  <div class="eyebrow">05 · TapeOut</div>
+  <h2>How SafeGig integrates TapeOut</h2>
+  <p>SafeGig's payout rule is deterministic: the score is the share of checklist items that passed. That makes it a natural fit for a
+    hardware-style circuit. We designed the rule as a NAND-only circuit and taped it out on X Layer with TapeOut.</p>
+
+  <div class="box"><h4>Circuit 5.2.461: the SafeGig payout rule</h4>
+    <ul style="margin:0">
+      <li><b>Inputs:</b> 8 pass bits (one per checklist item). <b>Outputs:</b> 14 bits = payout in basis points.</li>
+      <li><b>Rule:</b> <code>bps = popcount(passBits) × 1250</code>, which gives 0, 1250, … 10000 for an 8-item checklist.</li>
+      <li><b>Size:</b> 236 NAND transistors burned. Built from NAND-only full and half adders plus a decoder.</li>
+      <li><b>Verified</b> on all 256 possible inputs, both from the JSON netlist and independently from the .blif file that was imported.</li>
+      <li><b>Taped out</b> on 30 Nov 2026 as ERC-721 token #5 on processor CircuitWill #461 (<code>0x0990…a773</code>), X Layer mainnet.
+        Tape-out tx <code>0xa171baf4…44fc</code>; transistor purchase tx <code>0xc42d2e74…b31e</code>.</li>
+    </ul>
+  </div>
+
+  <h3>In-circuit vs off-circuit</h3>
+  <table>
+    <tr><th style="width:38%">Part</th><th style="width:20%">Where it runs</th><th>Why</th></tr>
+    <tr><td>Payout split from the checklist bits</td><td>Onchain in SafeGigEscrow, and as TapeOut circuit 5.2.461</td><td>Deterministic: the same bits always give the same payout. Under the complete-pay rule only 10000 bps pays.</td></tr>
+    <tr><td>Escrow, state machine, instant payout, timeouts, refunds</td><td>Onchain (X Layer)</td><td>Funds must be held and released by code nobody can override.</td></tr>
+    <tr><td>Verdict authenticity (signer + gig + delivery + score + report hash)</td><td>Onchain (EIP-712 check)</td><td>Only the authorised verifier can submit a verdict, and it can't be replayed.</td></tr>
+    <tr><td>Gig record: checklist, delivery, verdict report, payout</td><td>Onchain events</td><td>A public, permanent record both sides can check.</td></tr>
+    <tr><td>AI judgement of each checklist item</td><td><b>Off-circuit</b></td><td>Not deterministic, so it can't run in a circuit. It only produces signed pass bits.</td></tr>
+    <tr><td>Frontend</td><td>Off-circuit (Vercel)</td><td>User interface only. Every number it shows is read from the chain.</td></tr>
+  </table>
+
+  <div class="box warn"><h4>Honest scope (please read)</h4>
+    <ul style="margin:0">
+      <li>The escrow computes the <b>same rule</b> as circuit 5.2.461 itself. It does <b>not</b> call the circuit, because no circuit-evaluation ABI
+        is published in the TapeOut docs we have, and we don't invent ABIs. The circuit is the taped-out, verifiable specification of the rule.</li>
+      <li>The escrow is on X Layer <b>testnet</b> (1952) with demo funds. The circuit is on X Layer <b>mainnet</b> (196), because TapeOut on X Layer is mainnet-only.</li>
+      <li>The signed verdict follows the TapeAPI TAPI-21 <i>pattern</i> (who, what request, what result). It is not a TapeAPI integration.
+        TapeAPIEscrow and ServiceDirectory are not deployed and aren't used; SafeGig has its own escrow.</li>
+      <li>Contracts are unaudited. Testnet only, demo funds only.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 6. DEMO KIT -->
+<section class="page tight">
+  <div class="eyebrow">06 · Demo video kit</div>
+  <h2>Before you hit record</h2>
+  <h3>Setup checklist</h3>
+  <ul class="check">
+    <li><b>Two wallets</b> (OKX Wallet or MetaMask): one is the <b>client</b>, one is the <b>worker</b>. Easiest: a separate browser profile for each, so you can switch windows instead of switching accounts.</li>
+    <li>Both on <b>X Layer testnet</b>: chain ID <code>1952</code>, RPC <code>https://testrpc.xlayer.tech/terigon</code>, currency OKB,
+      explorer <code>https://www.okx.com/web3/explorer/xlayer-test</code>. The site prompts you to switch if you're on the wrong network.</li>
+    <li><b>A little test OKB in each wallet</b> for gas, from the X Layer testnet faucet you used before. Testnet gas is tiny, so 0.01 OKB each is plenty.</li>
+    <li><b>Demo dUSD for the client:</b> on the site's create page, press <b>"Get 500 demo dUSD"</b> with the client wallet (testnet tokens, no value).</li>
+    <li><b>Screen recorder</b> at 1080p (OBS, Loom or the built-in recorder), browser zoom about 110%, notifications off, and a clean bookmarks bar.</li>
+    <li><b>Rehearse the whole flow once</b> before the real take. The AI runs on Gemini's free tier, which has a daily quota, and the rehearsal also shows you how long each step takes.</li>
+  </ul>
+
+  <h3>The ready-made gig (type exactly this)</h3>
+  <table>
+    <tr><th style="width:24%">Field</th><th>Value</th></tr>
+    <tr><td>Title</td><td><b>30-second promo video for SafeGig</b></td></tr>
+    <tr><td>Description</td><td>Short promo clip. Deliver a link the AI can watch (Google Drive or direct .mp4).</td></tr>
+    <tr><td>Price</td><td><b>100</b> dUSD</td></tr>
+    <tr><td>Deadline</td><td>Any time later today or tomorrow</td></tr>
+    <tr><td>Worker</td><td>Paste the worker wallet's address (or leave it open, so any wallet can accept)</td></tr>
+    <tr><td>Checklist (4 items)</td><td>1. <code>30-second video</code><br>2. <code>Shows the word "SafeGig" on screen</code><br>
+      3. <code>Shows the tagline "Complete job, complete pay"</code><br>4. <code>Dark green background</code></td></tr>
+  </table>
+
+  <h3>The three deliveries, in order, and what to expect</h3>
+  <table>
+    <tr><th style="width:5%">#</th><th style="width:45%">Paste this as the delivery link</th><th>Expected result</th></tr>
+    <tr><td>1</td><td><code>https://x.com/safegig/status/1</code><br><span class="shot">(any X link works; it shows the refusal)</span></td>
+      <td><span class="pill no">Refused, nothing paid</span> A warning shows before you submit. The AI then says X blocks automated access and asks for Drive or .mp4. The job reopens.</td></tr>
+    <tr><td>2</td><td><code>https://safegig-nimilols-projects.vercel.app/demo/safegig-promo-20s.mp4</code></td>
+      <td><span class="pill no">3 of 4 pass, nothing paid</span> Item 1 fails: "Video is 20 s long (accepted range for 30 s: 27–34.5 s)". A red "not complete" box appears and the job reopens.</td></tr>
+    <tr><td>3</td><td><code>https://safegig-nimilols-projects.vercel.app/demo/safegig-promo-31s.mp4</code></td>
+      <td><span class="pill ok">4 of 4 pass, paid 100% instantly</span> "Job complete: the worker was paid in full in this transaction." The status changes to Paid, with a "View transaction" link.</td></tr>
+  </table>
+  <div class="box"><h4>Prefer your own video?</h4>
+    Upload it to Google Drive, set sharing to <b>"Anyone with the link"</b>, keep it under 200 MB (under 18 MB is faster) and paste the share link.
+    Write checklist items the AI can see: length, exact on-screen words, a handle, a colour, the ending text. Avoid taste ("looks professional").</div>
+</section>
+
+<section class="page tight">
+  <div class="eyebrow">06 · Demo video kit (continued)</div>
+  <h2>Timed script (under 3 minutes)</h2>
+  <table>
+    <tr><th style="width:13%">Time</th><th style="width:47%">Say (voice-over)</th><th>Show on screen</th></tr>
+    <tr><td><b>0:00–0:30</b><br>Problem</td>
+      <td class="say">"You finished the video. The client says 'I'll pay later'. Or you paid upfront and the editor vanished. Small gigs die on trust.
+        SafeGig fixes that with one rule: the AI checks what was agreed, not what the payer feels like afterwards."</td>
+      <td class="shot">SafeGig home page. Optionally a quick shot of a chat saying "send first, I'll pay you after".</td></tr>
+    <tr><td><b>0:30–1:00</b><br>Solution</td>
+      <td class="say">"The client writes a checklist of up to 8 checkable items and locks the full payment in a contract on X Layer before work starts.
+        On delivery, an AI checks each item and signs its verdict. The contract pays only for a complete job, and pays it instantly."</td>
+      <td class="shot">Scroll the home page "how it works". Open the create form.</td></tr>
+    <tr><td><b>1:00–1:25</b><br>Lock the money</td>
+      <td class="say">"I'm the client. A 30-second promo video, four items, 100 dollars. I lock it now, so the money is there before the work starts."</td>
+      <td class="shot">Client wallet: fill in the gig, confirm approve + create + lock. Point at the <b>"100 dUSD locked"</b> card.</td></tr>
+    <tr><td><b>1:25–1:45</b><br>Delivery 1</td>
+      <td class="say">"Now I'm the worker. I accept, and first I try a link to X. The AI can't open it, so it can't check it, so nothing is paid."</td>
+      <td class="shot">Worker window: Accept → paste the X link (show the warning) → Submit → Run AI verification → refusal message.</td></tr>
+    <tr><td><b>1:45–2:05</b><br>Delivery 2</td>
+      <td class="say">"Next, a real video, but only 20 seconds. The AI watches it: three items pass, the length fails. Still nothing paid, and it tells me exactly what to fix."</td>
+      <td class="shot">Paste the 20 s link → Submit → Run AI verification → per-item results, the <b>red "not complete" box</b>.</td></tr>
+    <tr><td><b>2:05–2:30</b><br>Delivery 3</td>
+      <td class="say">"The 31-second version. Every item passes, and the 100 dollars goes to the worker in the same transaction. Nobody clicks approve, nobody waits."</td>
+      <td class="shot">Paste the 31 s link → Run AI verification → <b>Paid</b> status. Click "View transaction ↗" and show <code>GigPaid</code> on the OKX explorer.</td></tr>
+    <tr><td><b>2:30–2:50</b><br>TapeOut proof</td>
+      <td class="say">"Everything here is onchain on X Layer. The verdict report matches its onchain hash. And the payout rule is a real circuit, taped out with TapeOut as circuit 5.2.461, verified on all 256 inputs."</td>
+      <td class="shot">Gig page: "matches the report onchain ✓" and "Same rule as TapeOut circuit 5.2.461". Then the OKLink tape-out tx, then verification-table.csv.</td></tr>
+    <tr><td><b>2:50–3:00</b><br>Close</td>
+      <td class="say">"The money was there before the work started. The AI watched the work and checked what was agreed. Complete job, complete pay. SafeGig."</td>
+      <td class="shot">Back to the Paid gig page, or the logo and the live URL.</td></tr>
+  </table>
+
+  <h3>Shot list: screens judges should see</h3>
+  <ol>
+    <li>The <b>locked funds card</b> ("100 dUSD locked"), read live from the contract.</li>
+    <li>The <b>X-link warning</b> and the refusal: unseen work is never paid.</li>
+    <li>The <b>per-item verdict</b> with evidence lines and the <b>red "not complete" box</b>.</li>
+    <li>The <b>Paid</b> status and the payout card saying it was paid in the same transaction as the verdict.</li>
+    <li>The <b>verdict transaction on the OKX explorer</b> showing the <code>GigPaid</code> event.</li>
+    <li><b>"Matches the report onchain ✓"</b> on the gig page.</li>
+    <li><b>Circuit 5.2.461 on OKLink</b> (tape-out tx) and <b>verification-table.csv</b> (256/256).</li>
+  </ol>
+
+  <h3>Recording tips</h3>
+  <ul>
+    <li>Keep it <b>under 3 minutes</b>. The AI check takes about 10–40 s per delivery, so cut the waiting in the edit or speed it up.</li>
+    <li>Wait for "confirmed onchain" before clicking the next step. Each transaction needs a wallet confirmation.</li>
+    <li>Use one browser profile per wallet so the client and worker views never mix.</li>
+    <li>If a verification errors out (quota or network), just press <b>Run AI verification</b> again. Nothing is lost: the delivery is already onchain.</li>
+    <li>Upload the final video to <b>YouTube (unlisted)</b> or <b>Loom</b>, and check that the link opens in a private window.</li>
+  </ul>
+</section>
+
+<!-- 7. SUBMISSION -->
+<section class="page">
+  <div class="eyebrow">07 · Submit</div>
+  <h2>Submission checklist</h2>
+  <ul class="check">
+    <li><b>Confirm the deadline</b> on the OKX TapeOut Accelerate page (currently 7 Dec 2026, 23:59 UTC, provisional).</li>
+    <li><b>Make the GitHub repo public:</b> github.com/nimilol/safegig → Settings → Danger zone → Change visibility.</li>
+    <li><b>Record and upload the demo video</b> (under 3 min) using the kit above.</li>
+    <li><b>Put the video link</b> in the form, and send it to Claude to add to PROOF.md (optional).</li>
+    <li><b>Fill in the form</b> at <a href="https://forms.gle/EoDNbxQ65dev1wFd9">forms.gle/EoDNbxQ65dev1wFd9</a>. Copy the answers from SUBMISSION.md in the repo:
+      the one-liner, problem, product, target users, TapeOut use (in-circuit vs off-circuit table) and links.</li>
+  </ul>
+
+  <h3>Copy-paste answers</h3>
+  <table>
+    <tr><th style="width:26%">Form field</th><th>Answer</th></tr>
+    <tr><td>Project name</td><td>SafeGig</td></tr>
+    <tr><td>One line</td><td>Escrow for creators and freelancers paid in crypto: the money is locked before work starts, an AI checks the delivery against the agreed checklist, and the contract pays 100% instantly for a complete job, and nothing for work nobody saw.</td></tr>
+    <tr><td>Public URL</td><td>https://safegig-nimilols-projects.vercel.app</td></tr>
+    <tr><td>Contract address</td><td>0x951b3bd1a952de7159cc94428896eaf3d0858442 (SafeGigEscrow, X Layer testnet 1952)</td></tr>
+    <tr><td>Circuit ID</td><td>5.2.461 (CircuitWill #461, processor 0x099004aaf7142fb7ad849c4714cf943583bca773, X Layer mainnet)</td></tr>
+    <tr><td>Onchain proof</td><td>Tape-out: https://www.oklink.com/xlayer/tx/0xa171baf493e8e89a2ffa458d7fb09d6f3351b25cf596169b64079efa8e6744fc<br>
+      Instant payout: https://www.okx.com/web3/explorer/xlayer-test/tx/0xf794a0b9e9e089e72f7f35a172e2a47e99707f090c345dbf1566e82158c9c176</td></tr>
+    <tr><td>GitHub</td><td>https://github.com/nimilol/safegig</td></tr>
+    <tr><td>Demo video</td><td>(your YouTube / Loom link)</td></tr>
+  </table>
+
+  <div class="box" style="margin-top:10mm"><h4>One-paragraph pitch</h4>
+    SafeGig makes small crypto gigs safe for both sides. The client locks the full payment on X Layer before work starts, so the worker
+    knows the money is real. Both sides agree a checklist of up to 8 checkable items upfront. On delivery, an AI opens the work itself,
+    including watching videos, checks each item with evidence and signs its verdict. The contract accepts only the authorised verifier's
+    signature and pays by a deterministic rule, which we taped out as TapeOut circuit 5.2.461. A complete job pays 100% in the same
+    transaction. Anything incomplete or unviewable pays nothing and the job reopens, and timeouts refund the client if anyone stalls.
+    Complete job, complete pay.</div>
+</section>
+
+</body>
+</html>
